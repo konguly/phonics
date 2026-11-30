@@ -219,7 +219,7 @@ function soundFor(units) {
   if (units.length > 1 && units[units.length - 1] === 'ɹ' && SOUNDS[units.slice(0, -1).join('+')]) {
     const v = SOUNDS[units.slice(0, -1).join('+')]; return [[v[0], 'r'], v[1]];
   }
-  const combo = { 't+s': [['t', 's'], '/ts/'] }[units.join('+')];
+  const combo = { 't+s': [['ts'], '/ts/'] }[units.join('+')];
   if (combo) return combo;
   const whole = SOUNDS[units.join('+')];
   if (whole) return [[whole[0]], whole[1]];
