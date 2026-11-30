@@ -2,12 +2,13 @@ import { align } from './align.js';
 import { kokoroPhonemes } from './kphon.js';
 
 const $ = s => document.querySelector(s);
+const AV = '2'; // bump when audio files are regenerated
 const VOICE = 'bf_emma';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
 let DICT = null;
-const dictReady = fetch('data/words.json').then(r => r.json()).then(d => (DICT = d));
+const dictReady = fetch(`data/words.json?v=${AV}`).then(r => r.json()).then(d => (DICT = d));
 
 // ---------------- audio ----------------
 // iOS: the AudioContext must be created/resumed synchronously inside a tap, and
@@ -33,7 +34,7 @@ async function loadBuffer(url) {
   p.catch(() => bufCache.delete(url));
   return p;
 }
-const phonemeBuffer = id => loadBuffer(`audio/phonemes/${id}.mp3`);
+const phonemeBuffer = id => loadBuffer(`audio/phonemes/${id}.mp3?v=${AV}`);
 let current = null; // currently playing source
 function playBuffer(buf) {
   return new Promise(res => {
@@ -175,7 +176,7 @@ async function lookup(raw) {
   history.replaceState(null, '', `#${w}`);
   // warm up audio
   entry.segs.forEach(s => s.clips.forEach(c => phonemeBuffer(c).catch(() => {})));
-  if (entry.prerec) loadBuffer(`audio/words/${w}.mp3`).catch(() => {});
+  if (entry.prerec) loadBuffer(`audio/words/${w}.mp3?v=${AV}`).catch(() => {});
 }
 
 function render() {
@@ -257,7 +258,7 @@ function lightAll(on) { entry.segs.forEach((_, k) => light(k, on)); }
 
 async function getWordBuffer() {
   if (wordBuf) return wordBuf;
-  wordBuf = entry.prerec ? await loadBuffer(`audio/words/${entry.word}.mp3`) : await synthWord(entry.phonemes);
+  wordBuf = entry.prerec ? await loadBuffer(`audio/words/${entry.word}.mp3?v=${AV}`) : await synthWord(entry.phonemes);
   return wordBuf;
 }
 
