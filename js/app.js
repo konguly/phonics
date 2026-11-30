@@ -3,7 +3,7 @@ import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '39'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '38'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -589,7 +589,7 @@ wordBox.addEventListener('pointerdown', e => {
 wordBox.addEventListener('pointermove', onPoint);
 function endPoint(e) {
   if (!drag) return;
-  if (e && e.type === "pointerup") onPoint(e);          // where the finger / mouse was lifted counts too
+  if (e && e.clientX != null) onPoint(e);              // where the finger / mouse was lifted counts too
   const d = drag; drag = null;
   clearTimeout(d.timer);
   const groups = entry.segs.filter(s => s.clips.length).length;
