@@ -217,7 +217,7 @@ function trickySegments(w) {
 function soundFor(units) {
   if (!units.length) return [[], ''];
   if (units.length > 1 && units[units.length - 1] === 'ɹ' && SOUNDS[units.slice(0, -1).join('+')]) {
-    const v = SOUNDS[units.slice(0, -1).join('+')]; return [[v[0], 'r'], v[1]];
+    const v = SOUNDS[units.slice(0, -1).join('+')]; return [[v[0]], v[1]];   // one grapheme, one sound: the linking r is not sounded separately
   }
   // zz is taught as /z/ (buzz), also in pizza and paparazzi
   const combo = { 't+s': [['z'], '/z/'] }[units.join('+')];
