@@ -3,7 +3,7 @@ import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '40'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '41'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -512,6 +512,8 @@ $('#search').addEventListener('submit', e => {
   e.preventDefault(); unlockAudio(); lookup($('#q').value);
   $('#q').select();                       // stay in the box: typing the next word replaces this one
 });
+// tapping / clicking the box clears it, ready for the next word (the word shown below stays)
+$('#q').addEventListener('pointerdown', () => { $('#q').value = ''; });
 $('#play').addEventListener('click', playAll);
 $('#playWord').addEventListener('click', playWordOnly);
 $('#gap').addEventListener('input', e => { $('#gapv').textContent = (e.target.value / 1000).toFixed(2) + ' 秒'; });
