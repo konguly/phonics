@@ -2,7 +2,7 @@ import { align } from './align.js?v=8';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '26'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '27'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_isabella';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';

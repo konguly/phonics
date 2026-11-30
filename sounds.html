@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>音素表 · Synthetic Phonics</title>
-<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <nav><a href="index.html">查單字</a><a href="sounds.html" class="on">音素表</a></nav>
 </header>
 <main>
-  <p class="small">點卡片：先聽音素，再聽關鍵字。音素為本站作者親自錄製；關鍵字由你裝置內建的英國腔女聲朗讀（可在查單字頁的「設定」中更換）。</p>
+  <p class="small">點卡片：先聽音素，再聽關鍵字。音素為本站作者親自錄製；關鍵字用和查單字頁相同的整字聲音（可在查單字頁的「設定」中更換）。</p>
   <div id="groups"></div>
 </main>
 <script type="module">
@@ -92,5 +92,6 @@ for (const [title, items] of G) {
   }
 }
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

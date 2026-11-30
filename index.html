@@ -6,7 +6,7 @@
 <title>自然發音查詢 · Synthetic Phonics</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -62,9 +62,10 @@
 </footer>
 <script>
 // index.html may be cached by the browser for ~10 minutes; version.txt never is, so new code loads at once
-fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '26').catch(() => '26').then(v => {
+fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '27').catch(() => '27').then(v => {
   window.APPV = v.trim(); const s = document.createElement('script'); s.type = 'module'; s.src = 'js/app.js?v=' + window.APPV; document.body.append(s);
 });
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
