@@ -26,7 +26,8 @@ const G = [
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 let ctx, current = null, run = 0, litEl = null;
 const AC = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
-function unlock() { if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
+import { unmuteIOS } from './js/unmute.js?v=1';
+function unlock() { unmuteIOS(); if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
 const cache = new Map();
 const load = u => { if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => AC().decodeAudioData(b, res, rej)))); return cache.get(u); };
 // iPhone turns page sound down for a few seconds after its speech voice is used: boost the phoneme then

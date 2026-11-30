@@ -1,8 +1,9 @@
 import { align } from './align.js?v=9';
+import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '29'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '30'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -22,6 +23,7 @@ function audioCtx() {
 }
 let speechUnlocked = false;
 function unlockAudio() {           // call at the very start of every tap handler
+  unmuteIOS();
   if (!speechUnlocked && 'speechSynthesis' in window) {
     speechUnlocked = true;
     try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); speechSynthesis.getVoices(); } catch {}
