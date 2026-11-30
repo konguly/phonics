@@ -58,18 +58,18 @@ const R = {
   b: 'b', bb: 'b', c: 'k|s|ʃ,2', cc: 'k', ck: 'k', ch: 'tʃ|k,1.2|ʃ,1.3', tch: 'tʃ',
   d: 'd|t,2|dʒ,1.6', di: 'dʒ,1.5', dd: 'd', ed$: 'd|t', dge: 'dʒ', dg: 'dʒ', f: 'f', ff: 'f', ph: 'f', gh: 'f,1.3|ɡ,1.3',
   g: 'ɡ|dʒ|ʒ,2', gg: 'ɡ', gu: 'ɡ,1.2', gue: 'ɡ', ge$: 'dʒ|ʒ', h: 'h', j: 'dʒ', k: 'k', kn: 'n',
-  l: 'l', ll: 'l', le: 'ə+l', el$: 'ə+l,1.2', il$: 'ə+l,1.3', al$: 'ə+l,1.3', al: 'ɔː,1.2|ɑː,1.4', m: 'm', mm: 'm', mb: 'm', bt: 't,1.1', mn: 'm',
+  l: 'l', ll: 'l', le: 'ə+l', el$: 'ə+l,1.2', il$: 'ə+l,1.3', al$: 'ə+l,1.3', al: 'ɔː,1.2|ɑː,1.4', m: 'm|ə+m,1.4', mm: 'm', mb: 'm', bt: 't,1.1', mn: 'm',
   n: 'n|ŋ,1.3', nn: 'n', gn: 'n', ng: 'ŋ', nk: 'ŋ+k', p: 'p', pp: 'p', qu: 'k+w|k,1.3', que$: 'k',
   r: 'ɹ', rr: 'ɹ', wr: 'ɹ', rh: 'ɹ', s: 's|z|ʒ,1.5|ʃ,1.8', ss: 's|ʃ,1.5', se$: 's|z', sc: 's,1.2', st: 's,1.5',
-  si: 'ʒ,1.2|ʃ,1.3', ssi: 'ʃ', sch: 'ʃ', sci: 'ʃ', ti: 'ʃ|tʃ,1.3', ci: 'ʃ,1.2', t: 't|tʃ,1.6', tt: 't|tʃ,1.6', th: 'θ|ð', ture: 'tʃ+ə',
-  v: 'v', ve: 'v,1.2', w: 'w', wh: 'w|h,1.3', x: 'k+s|ɡ+z|z,2', y: 'j|i|aɪ|ɪ,1.2', z: 'z', zz: 'z|t+s,1.2', ze$: 'z',
+  si: 'ʒ,1.2|ʃ,1.3', ssi: 'ʃ', sch: 'ʃ', sci: 'ʃ', ti: 'ʃ|tʃ,1.3|ʃ+ɪ,1.3|ʃ+i,1.3|ʒ,1.5', ci: 'ʃ,1.2|ʃ+ɪ,1.3|ʃ+i,1.3', t: 't|tʃ,1.6', tt: 't|tʃ,1.6', th: 'θ|ð', ture: 'tʃ+ə',
+  v: 'v', ve: 'v,1.2', w: 'w', wh: 'w|h,1.3', x: 'k+s|ɡ+z|z,2|k+ʃ,1.5|ɡ+ʒ,1.5', y: 'j|i|aɪ|ɪ,1.2', z: 'z', zz: 'z|t+s,1.2', ze$: 'z',
   ce$: 's', ce: 's,1.4',
   // vowels
   a: 'a|eɪ,1.5|ɒ,1.4|ɔː,1.5|ɑː,1.5|ə,1.2|ɪ,1.6|eə,1.6|ɛ,1.6', ai: 'eɪ|ɛ,2', ay: 'eɪ', ea: 'iː|ɛ|eɪ,1.3|ɪ+ə,1.4', eigh: 'eɪ|aɪ,1.1|iː,1.3', ey: 'eɪ|iː|i',
   ei: 'eɪ,1.2|iː,1.2|ɪ+ə,1.3|aɪ,1.5', aigh: 'eɪ', ae: 'eɪ,1.3|iː,1.3',
-  e: 'ɛ|iː,1.5|i,1.5|ɪ,1.3|ə,1.2|ɪ+ə,1.6', ee: 'iː', ie: 'iː,1.2|aɪ|i,1.2', igh: 'aɪ', i: 'ɪ|aɪ,1.5|iː,1.5|i,1.5|ə,1.3|j,1.6', ye$: 'aɪ',
+  e: 'ɛ|iː,1.5|i,1.5|ɪ,1.3|ə,1.2|ɪ+ə,1.6', ee: 'iː', ie: 'iː,1.2|aɪ|i,1.2', igh: 'aɪ', i: 'ɪ|aɪ,1.5|aɪ+ə,1.6|iː,1.5|i,1.5|ə,1.3|j,1.6', ye$: 'aɪ',
   o: 'ɒ|əʊ,1.5|ʌ,1.3|uː,1.5|ʊ,1.5|ə,1.2|ɪ,1.8|ɔː,1.6|w+ʌ,2', oa: 'əʊ', ow: 'əʊ|aʊ', oe: 'əʊ|uː,1.3', ough: 'əʊ|ɔː|aʊ|uː|ə,1.2',
-  oo: 'ʊ|uː|ʌ,1.6', ou: 'aʊ|uː,1.2|ʌ,1.2|əʊ,1.4|ʊ,1.4|ɒ,1.6|ə,1.2|j+uː,1.5', oul: 'ʊ,1.2', oi: 'ɔɪ', oy: 'ɔɪ',
+  oo: 'ʊ|uː|ʌ,1.6', ou: 'aʊ|uː,1.2|ʌ,1.2|əʊ,1.4|ʊ,1.4|ɒ,1.6|ə,1.2|j+uː,1.5', oul: 'ʊ,1.2', oi: 'ɔɪ|w+ɑː,1.5', oy: 'ɔɪ',
   u: 'ʌ|ʊ,1.2|j+uː,1.5|uː,1.5|ə,1.2|ɪ,2|ɛ,2|j+ʊ,1.5|j+ʊə,1.5|ʊə,1.5|j+ə,1.6|w,1.6', ue: 'uː|j+uː', ew: 'uː|j+uː', ui: 'uː,1.2|ɪ,1.4', eu: 'j+uː|uː,1.3|j+ʊə,1.2', one: 'w+ʌ+n,1.5|w+ɒ+n,1.5',
   ar: 'ɑː|ɔː,1.2|ə,1.2', or: 'ɔː|ɜː,1.3|ə,1.2', ore: 'ɔː', oar: 'ɔː', oor: 'ɔː|ʊə', our: 'ɔː|ə,1.2|aʊ+ə,1.3|ʊə,1.4|ɜː,1.3', eau: 'əʊ|uː,1.4|j+uː,1.2', et$: 'eɪ,1.4',
   aw: 'ɔː', au: 'ɔː|ɒ,1.4', augh: 'ɔː|ɑː,1.5', war: 'w', quar: 'k',
@@ -107,7 +107,8 @@ export const TRICKY = {
   could: 'c:k oul:ʊ d:d', would: 'w:w oul:ʊ d:d', should: 'sh:ʃ oul:ʊ d:d', you: 'y:j ou:uː', your: 'y:j our:ɔː',
   two: 't:t wo:uː', any: 'a:ɛ n:n y:i', many: 'm:m a:ɛ n:n y:i', friend: 'f:f r:ɹ ie:ɛ n:n d:d', people: 'p:p eo:iː p:p le:ə+l',
   does: 'd:d oe:ʌ s:z', eye: 'eye:aɪ', love: 'l:l o:ʌ ve:v', give: 'g:ɡ i:ɪ ve:v', live: 'l:l i:ɪ ve:v',
-  laugh: 'l:l augh:ɑː', vehicle: 'v:v e:iː hi:ə c:k le:ə+l', because: 'b:b e:ɪ c:k au:ɒ se:z', water: 'w:w a:ɔː t:t er:ə', again: 'a:ə g:ɡ ai:ɛ n:n',
+  laugh: 'l:l augh:ɑː', vehicle: 'v:v e:iː hi:ə c:k le:ə+l', vehicles: 'v:v e:iː hi:ə c:k le:ə+l s:z',
+  choir: 'ch:k oi:w+aɪ r:ə', colonel: 'c:k olo:ɜː n:n e:ə l:l', sergeant: 's:s er:ɑː g:dʒ ea:ə n:n t:t', because: 'b:b e:ɪ c:k au:ɒ se:z', water: 'w:w a:ɔː t:t er:ə', again: 'a:ə g:ɡ ai:ɛ n:n',
 };
 
 // ---------- 5. DP alignment ----------
