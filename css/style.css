@@ -23,12 +23,12 @@ main { max-width: 920px; margin: 0 auto; padding: 0 20px 40px; }
 #search button { font: 700 1.05rem "Noto Sans TC", sans-serif; padding: 0 22px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; cursor: pointer; }
 
 #card { background: var(--card); border-radius: 22px; box-shadow: 0 6px 30px rgba(0,0,0,.06); padding: 28px 20px 22px; }
-#stage { display: flex; justify-content: center; overflow-x: auto; padding: 10px 0 6px; }
+#stage { display: flex; justify-content: center; overflow-x: auto; overflow-y: visible; padding: 14px 0 6px; }
 
 /* the word */
-.word { position: relative; display: inline-flex; align-items: flex-start; font-family: "Andika", sans-serif; font-size: clamp(3.2rem, 13vw, 7rem); line-height: 1; padding-top: .55em; }
+.word { position: relative; display: inline-flex; align-items: flex-start; font-family: "Andika", sans-serif; font-size: clamp(3.2rem, 13vw, 7rem); line-height: 1; padding-top: .75em; }
 .chunk { position: relative; display: inline-flex; flex-direction: column; align-items: center; margin: 0 .07em; cursor: pointer; border-radius: .12em; transition: background .12s, color .12s, text-shadow .12s; }
-.chunk .letters { padding: 0 .04em .08em; }
+.chunk .letters { padding: 0 .04em .2em; line-height: 1; }
 .chunk .bar { display: block; height: .07em; min-height: 4px; width: 100%; background: var(--line); border-radius: 99px; transition: background .12s, box-shadow .12s; }
 .chunk.split .bar { visibility: hidden; }
 .chunk .lab { font: 400 .19em "Andika", sans-serif; color: var(--muted); margin-top: .35em; white-space: nowrap; min-height: 1.2em; }
@@ -72,3 +72,5 @@ footer { max-width: 920px; margin: 0 auto; padding: 20px; font-size: .8rem; colo
 .snd small { font-family: "Andika", sans-serif; color: var(--muted); }
 .snd.lit { background: var(--glow-soft); }
 h2.sec { font-size: 1.05rem; margin: 26px 0 10px; }
+.chunk .l { border-radius: .08em; transition: background .12s, text-shadow .12s; }
+.chunk .l.lit { background: var(--glow-soft); text-shadow: 0 0 .18em rgba(255, 196, 0, .65); }

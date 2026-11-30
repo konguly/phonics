@@ -7,6 +7,8 @@ from kokoro_dur import synth
 
 SR = 24000; H = 240  # 10 ms
 VOICELESS_FRIC = {'s', 'f', 'θ', 'ʃ', 'h'}
+# first sounds that would merge with the /s/ of an "is" prefix -> use an "ə" prefix and cut at their hiss
+HISS_START = {'s', 'f', 'θ', 'ʃ', 'z', 'ʒ', 'v', 'ð', 'tʃ', 'dʒ'}
 
 def classes(a):
     n = len(a) // H; fr = a[:n * H].reshape(n, H)
@@ -49,14 +51,26 @@ def token_end(d, k):
 def nearest_run(r, pred):
     return min(r, key=lambda x: abs(x[1] - pred)) if r else None
 
+def after_prefix_vowel(pat, rms, fu):
+    """first frame of the word after the throw-away 'ə': its hiss (s f th sh), or the dip in level (v z dh zh ch j)"""
+    v = runs(pat, '#', 5)
+    v0 = v[0][0] if v else 0
+    p = v0 + int(np.argmax(rms[v0:v0 + 15]))
+    for i in range(p + 1, len(rms)):
+        if pat[i] == 'S' or rms[i] < rms[p] - 8:
+            if fu in ('s', 'f', 'θ', 'ʃ'):
+                j = next((k for k in range(i, min(len(pat), i + 6)) if pat[k] == 'S'), i)
+                return max(0, j - 1)
+            return max(0, i - 1)
+    return v0
+
 def word_audio(ph, speed=0.9):
     """ph = Kokoro phoneme string of one word. Returns float32 audio without the onset artefact."""
     fu = first_unit(ph)
-    if fu in VOICELESS_FRIC - {'h'}:
+    if fu in HISS_START:
         a, d, toks = synth('ə ' + ph, speed=speed)
         pat, rms = classes(a)
-        r = nearest_run(runs(pat, 'S', 3), token_end(d, 2))   # the word's first fricative
-        start = r[0] - 1 if r else 0
+        start = after_prefix_vowel(pat, rms, fu)
     else:
         a, d, toks = synth('ˈɪs ' + ph, speed=speed)       # prefix absorbs the onset artefact
         pat, rms = classes(a)
@@ -67,8 +81,8 @@ def word_audio(ph, speed=0.9):
             start = max(r[0] if r else 0, s_end - h_len)
         elif fu in STOPS:
             start = s_end
-            for g0, g1 in runs(pat[s_end:s_end + 18], '.', 2):  # stop closure after the /s/
-                start = s_end + g1 - 2
+            for g0, g1 in runs(pat[s_end:s_end + 18], '.', 2):  # stop closure after the /s/: keep part of it
+                start = s_end + max(g0, g1 - 4)
                 break
         else:
             start = s_end

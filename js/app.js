@@ -2,7 +2,7 @@ import { align } from './align.js';
 import { kokoroPhonemes } from './kphon.js';
 
 const $ = s => document.querySelector(s);
-const AV = '2'; // bump when audio files are regenerated
+const AV = '3'; // bump when audio files are regenerated
 const VOICE = 'bf_emma';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -79,7 +79,7 @@ function getTTS() {
 // Kokoro adds a short "uh"/breath at the start of every utterance. We synthesize the word
 // after a throw-away prefix ("is …", or "a …" for words starting with s/f/th/sh) and cut the
 // word out right after the prefix, exactly like tools/cutter.py does for the pre-made files.
-const FRIC = new Set(['s', 'f', 'θ', 'ʃ']);
+const FRIC = new Set(['s', 'f', 'θ', 'ʃ', 'z', 'ʒ', 'v', 'ð', 'tʃ', 'dʒ']);
 const STOPS = new Set(['p', 'b', 't', 'd', 'k', 'ɡ', 'tʃ', 'dʒ']);
 function firstUnit(ph) { const s = ph.replace(/[ˈˌ]/g, ''); return ['tʃ', 'dʒ'].includes(s.slice(0, 2)) ? s.slice(0, 2) : s[0]; }
 function frameClasses(a, H) {
@@ -97,16 +97,27 @@ function runsOf(pat, ch, min) { const out = []; const re = new RegExp(`${ch}{${m
 function cutWord(a, sr, fu) {
   const H = Math.round(sr / 100), { pat, rms } = frameClasses(a, H);
   const voicedStart = (runsOf(pat, '#', 5)[0] || [0, 0])[0];
-  const sRuns = runsOf(pat, 'S', FRIC.has(fu) ? 3 : 4).filter(r => r[0] > voicedStart);
+  if (FRIC.has(fu)) {                       // after the throw-away "ə": first hiss or clear dip in level
+    let p = voicedStart;
+    for (let i = voicedStart; i < Math.min(rms.length, voicedStart + 15); i++) if (rms[i] > rms[p]) p = i;
+    let st = voicedStart;
+    for (let i = p + 1; i < rms.length; i++) if (pat[i] === 'S' || rms[i] < rms[p] - 8) {
+      let j = i;
+      if (['s', 'f', 'θ', 'ʃ'].includes(fu)) for (let k = i; k < Math.min(pat.length, i + 6); k++) if (pat[k] === 'S') { j = k; break; }
+      st = Math.max(0, j - 1); break;
+    }
+    return finishCut(a, sr, H, rms, st);
+  }
+  const sRuns = runsOf(pat, 'S', FRIC.has(fu) ? 2 : 4).filter(r => r[0] > voicedStart);
   let start = 0;
   if (sRuns.length) {
-    if (FRIC.has(fu)) start = Math.max(0, sRuns[0][0] - 1);
-    else {
-      const sEnd = sRuns[0][1]; start = sEnd;
-      if (fu === 'h') start = Math.max(sRuns[0][0], sEnd - 6);
-      else if (STOPS.has(fu)) { const g = runsOf(pat.slice(sEnd, sEnd + 18), '\\.', 2)[0]; if (g) start = sEnd + g[1] - 2; }
-    }
+    const sEnd = sRuns[0][1]; start = sEnd;
+    if (fu === 'h') start = Math.max(sRuns[0][0], sEnd - 6);
+    else if (STOPS.has(fu)) { const g = runsOf(pat.slice(sEnd, sEnd + 18), '\\.', 2)[0]; if (g) start = sEnd + Math.max(g[0], g[1] - 4); }
   }
+  return finishCut(a, sr, H, rms, start);
+}
+function finishCut(a, sr, H, rms, start) {
   let end = rms.length; while (end > start && rms[end - 1] < -50) end--;
   end = Math.min(rms.length, end + 6);
   const out = a.slice(start * H, end * H);
@@ -183,37 +194,40 @@ function render() {
   const w = entry.word;
   const box = $('#word');
   box.innerHTML = '';
-  // letter -> segment index
-  const owner = new Array(w.length).fill(-1);
-  entry.segs.forEach((s, k) => {
-    if (s.split != null) { owner[s.start] = k; owner[s.split] = k; }
-    else for (let i = s.start; i < s.start + s.text.length; i++) owner[i] = k;
-  });
-  // chunks = runs of letters with the same owner
+  // chunks: every non-split grapheme (contiguous letters, underlined) and the vowel of a split digraph;
+  // a split digraph's 'e' is its own chunk unless it is shared with a preceding c/g (…a-e n ge)
+  const covered = new Array(w.length).fill(false);
   const chunks = [];
-  for (let i = 0; i < w.length; i++) {
-    const last = chunks[chunks.length - 1];
-    if (last && last.seg === owner[i] && entry.segs[owner[i]]?.split == null) last.text += w[i];
-    else chunks.push({ seg: owner[i], text: w[i], pos: i });
-  }
+  entry.segs.forEach((s, k) => {
+    if (s.split != null) { chunks.push({ k, start: s.start, end: s.start + 1, split: true }); covered[s.start] = true; }
+    else { chunks.push({ k, start: s.start, end: s.start + s.text.length }); for (let i = s.start; i < s.start + s.text.length; i++) covered[i] = true; }
+  });
+  entry.segs.forEach((s, k) => { if (s.split != null && !covered[s.split]) { chunks.push({ k, start: s.split, end: s.split + 1, split: true }); covered[s.split] = true; } });
+  for (let i = 0; i < w.length; i++) if (!covered[i]) chunks.push({ k: -1, start: i, end: i + 1 });
+  chunks.sort((x, y) => x.start - y.start);
+
+  const letterEl = new Array(w.length);
   const segEls = entry.segs.map(() => []);
   for (const ch of chunks) {
-    const s = entry.segs[ch.seg];
+    const s = entry.segs[ch.k];
     const el = document.createElement('span');
-    el.className = 'chunk';
-    el.innerHTML = `<span class="letters"></span><span class="bar"></span><span class="lab"></span>`;
-    el.querySelector('.letters').textContent = ch.text;
+    el.className = 'chunk' + (ch.split ? ' split' : '') + (s && !s.clips.length ? ' silent' : '');
+    el.innerHTML = '<span class="letters"></span><span class="bar"></span><span class="lab"></span>';
+    const L = el.querySelector('.letters');
+    for (let i = ch.start; i < ch.end; i++) { const sp = document.createElement('span'); sp.className = 'l'; sp.textContent = w[i]; L.append(sp); letterEl[i] = sp; }
     if (s) {
-      if (s.split != null) el.classList.add('split');
-      if (!s.clips.length) el.classList.add('silent');
-      const isLabelHolder = s.split == null || ch.pos === s.start;
-      if (isLabelHolder) el.querySelector('.lab').textContent = s.split != null ? `${s.text} ${s.label}` : s.label;
-      el.addEventListener('click', () => playSegment(ch.seg));
-      segEls[ch.seg].push(el);
+      if (!ch.split || ch.start === s.start) el.querySelector('.lab').textContent = s.split != null ? `${s.text} ${s.label}` : s.label;
+      el.addEventListener('click', () => playSegment(ch.k));
+      segEls[ch.k].push(el);
     }
     box.append(el);
   }
+  // the shared 'e' of a split digraph lights as a single letter
+  entry.segs.forEach((s, k) => {
+    if (s.split != null && !segEls[k].some(el => el.contains(letterEl[s.split]))) segEls[k].push(letterEl[s.split]);
+  });
   entry.segEls = segEls;
+  entry.letterEl = letterEl;
   // arcs for split digraphs
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.classList.add('arcs');
@@ -236,11 +250,11 @@ function drawArcs(svg) {
   svg.innerHTML = '';
   entry.segs.forEach((s, k) => {
     if (s.split == null) return;
-    const [a, b] = entry.segEls[k].map(e => e.querySelector('.letters').getBoundingClientRect());
+    const a = entry.letterEl[s.start].getBoundingClientRect(), b = entry.letterEl[s.split].getBoundingClientRect();
     if (!a || !b) return;
     const x1 = a.left + a.width / 2 - br.left, x2 = b.left + b.width / 2 - br.left;
     const y = a.top - br.top - a.height * 0.02;
-    const h = Math.max(br.height * 0.16, (x2 - x1) * 0.28);
+    const h = Math.min(br.height * 0.3, Math.max(br.height * 0.16, (x2 - x1) * 0.22));
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     p.setAttribute('d', `M ${x1} ${y} C ${x1} ${y - h}, ${x2} ${y - h}, ${x2} ${y}`);
     p.setAttribute('stroke-width', Math.max(4, br.height * 0.03));
