@@ -12,7 +12,7 @@
   <nav><a href="index.html">查單字</a><a href="sounds.html" class="on">音素表</a></nav>
 </header>
 <main>
-  <p class="small">點卡片：先聽音素，再聽關鍵字。音素為真人錄音的英國女聲，關鍵字由 Kokoro TTS（bf_isabella）發音。</p>
+  <p class="small">點卡片：先聽音素，再聽關鍵字。音素為本站作者親自錄製，關鍵字由 Kokoro TTS（bf_isabella）發音。</p>
   <div id="groups"></div>
 </main>
 <script type="module">
@@ -20,6 +20,7 @@ const G = [
  ['子音 Consonants', [['s','/s/','sun'],['t','/t/','teddy'],['p','/p/','pan'],['n','/n/','net'],['m','/m/','man'],['d','/d/','dog'],['g','/g/','gate'],['k','/k/','cat'],['r','/r/','rabbit'],['h','/h/','hat'],['b','/b/','bone'],['f','/f/','fish'],['l','/l/','lion'],['j','/j/','jug'],['v','/v/','van'],['w','/w/','web'],['y','/y/','yo-yo'],['z','/z/','zip'],['ch','/ch/','chick'],['sh','/sh/','ship'],['th','/th/ (unvoiced)','thumb'],['dh','/th/ (voiced)','this'],['ng','/ng/','ring'],['zh','/zh/','treasure']]],
  ['短母音 Short vowels', [['a','/a/','apple'],['e','/e/','egg'],['i','/i/','insect'],['o','/o/','octopus'],['u','/u/','umbrella']]],
  ['長母音與其他母音 Long & other vowels', [['ai','/ai/','aim'],['ee','/ee/','eel'],['igh','/igh/','knight'],['oa','/oa/','goat'],['oo_s','/oo/ (short)','cook'],['oo_l','/oo/ (long)','spoon'],['ar','/ar/','arm'],['or','/or/','fork'],['ur','/ur/','purse'],['ow','/ow/','owl'],['oi','/oi/','oil'],['eer','/eer/','deer'],['air','/air/','hair'],['yoo','/yoo/','rescue'],['yoor','/yoor/','pure']]],
+ ['弱讀音 Schwa', [['uh','/u/ (schwa)','builder']]],
  ['組合音 Units', [['ks','/ks/','fox'],['gz','/gz/','exam'],['kw','/kw/','queen'],['ngk','/ngk/','ink'],['ul','/ul/','bottle'],['chu','/chu/','picture']]],
 ];
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
@@ -41,7 +42,7 @@ for (const [title, items] of G) {
       unlock(); stopAll();
       const my = run; litEl = d; d.classList.add('lit');
       try {
-        const [pb, wb] = await Promise.all([load(`audio/phonemes/${id}.mp3?v=10`), load(`audio/words/${kw.replace("-", "")}.mp3?v=8`).catch(() => null)]);
+        const [pb, wb] = await Promise.all([load(`audio/phonemes/${id}.mp3?v=11`), load(`audio/words/${kw.replace("-", "")}.mp3?v=8`).catch(() => null)]);
         if (my !== run) return; await play(pb);
         if (my !== run) return; await new Promise(r => setTimeout(r, 450));
         if (my !== run || !wb) return; await play(wb);
