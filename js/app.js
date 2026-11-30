@@ -2,7 +2,7 @@ import { align } from './align.js?v=8';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '24'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '25'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_isabella';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -24,7 +24,7 @@ let speechUnlocked = false;
 function unlockAudio() {           // call at the very start of every tap handler
   if (!speechUnlocked && 'speechSynthesis' in window) {
     speechUnlocked = true;
-    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); speechSynthesis.getVoices(); } catch {}
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); speechSynthesis.getVoices(); } catch {}
   }
   const c = audioCtx();
   if (c.state !== 'running') c.resume();
@@ -41,12 +41,25 @@ async function loadBuffer(url) {
 }
 const phonemeBuffer = id => loadBuffer(`audio/phonemes/${id}.mp3?v=${AV}`);
 let current = null; // currently playing source
+// iPhone turns other sound down for a few seconds whenever its speech voice has been used;
+// during that time the phoneme clips go through a booster (gain + limiter) so they stay audible
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let lastSpeech = 0, booster = null;
+function outNode(c) {
+  if (!IS_IOS || Date.now() - lastSpeech > 3500) return c.destination;
+  if (!booster) {
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.1;
+    booster = c.createGain(); booster.gain.value = 5; booster.connect(comp); comp.connect(c.destination);
+  }
+  return booster;
+}
 function playBuffer(buf) {
   return new Promise(res => {
     const c = audioCtx();
     if (c.state !== 'running') c.resume();
     const src = c.createBufferSource();
-    src.buffer = buf; src.connect(c.destination);
+    src.buffer = buf; src.connect(outNode(c));
     let done = false; const fin = () => { if (!done) { done = true; res(); } };
     src.onended = fin; current = src; src.start();
     setTimeout(fin, buf.duration * 1000 + 400);   // never hang if onended doesn't fire
@@ -382,9 +395,9 @@ async function speakWord(word) {
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
     u.rate = 0.85;
     showVoice(v);
-    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    let done = false; const fin = () => { lastSpeech = Date.now(); if (!done) { done = true; res(); } };
     u.onend = fin; u.onerror = fin;
-    speechSynthesis.speak(u);
+    lastSpeech = Date.now(); speechSynthesis.speak(u);
     setTimeout(fin, 4000);
   });
 }

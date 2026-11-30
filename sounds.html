@@ -26,10 +26,18 @@ const G = [
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 let ctx, current = null, run = 0, litEl = null;
 const AC = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
-function unlock() { if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
+function unlock() { if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
 const cache = new Map();
 const load = u => { if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => AC().decodeAudioData(b, res, rej)))); return cache.get(u); };
-const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; s.start(); setTimeout(f, b.duration * 1000 + 400); });
+// iPhone turns page sound down for a few seconds after its speech voice is used: boost the phoneme then
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let lastSpeech = 0, booster = null;
+function outNode(c) {
+  if (!IS_IOS || Date.now() - lastSpeech > 3500) return c.destination;
+  if (!booster) { const k = c.createDynamicsCompressor(); k.threshold.value = -20; k.knee.value = 6; k.ratio.value = 12; k.attack.value = 0.002; k.release.value = 0.1; booster = c.createGain(); booster.gain.value = 5; booster.connect(k); k.connect(c.destination); }
+  return booster;
+}
+const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; s.start(); setTimeout(f, b.duration * 1000 + 400); });
 // key words: the same British female voice of this device that the word page uses (Settings there)
 const FEMALE_GB = ['Serena','Kate','Stephanie','Martha','Sonia','Libby','Maisie','Abbi','Bella','Hollie','Olivia','Mia','Hazel','Susan','Google UK English Female','Fiona'];
 function voice() {
@@ -47,8 +55,8 @@ async function say(text) {
   return new Promise(res => {
     const u = new SpeechSynthesisUtterance(text.replace('-', ' ')); u.rate = 0.85;
     const v = voice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
-    let d = false; const f = () => { if (!d) { d = true; res(); } }; u.onend = f; u.onerror = f;
-    speechSynthesis.speak(u); setTimeout(f, 4000);
+    let d = false; const f = () => { lastSpeech = Date.now(); if (!d) { d = true; res(); } }; u.onend = f; u.onerror = f;
+    lastSpeech = Date.now(); speechSynthesis.speak(u); setTimeout(f, 4000);
   });
 }
 let spoke = false;
