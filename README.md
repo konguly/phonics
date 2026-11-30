@@ -7,6 +7,8 @@
 
 a‑e、e‑e、i‑e、o‑e、u‑e 這類分開的字母組合（split digraph）以上方弧線相連。音素為真人錄音的英國女聲，整字由英國女聲 Kokoro TTS（`bf_isabella`）發音。
 
+整字使用使用者裝置內建的英國腔女聲朗讀（iPhone：Serena、Kate、Stephanie、Martha；Windows：Hazel，Edge 另有 Sonia、Libby；Chrome：Google UK English Female），可在設定中更換；Kokoro AI 語音保留為選項。
+
 👉 網站：https://konguly.github.io/phonics/
 
 ## 功能

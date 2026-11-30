@@ -12,7 +12,7 @@
   <nav><a href="index.html">查單字</a><a href="sounds.html" class="on">音素表</a></nav>
 </header>
 <main>
-  <p class="small">點卡片：先聽音素，再聽關鍵字。音素為本站作者親自錄製，關鍵字由 Kokoro TTS（bf_isabella）發音。</p>
+  <p class="small">點卡片：先聽音素，再聽關鍵字。音素為本站作者親自錄製；關鍵字由你裝置內建的英國腔女聲朗讀（可在查單字頁的「設定」中更換）。</p>
   <div id="groups"></div>
 </main>
 <script type="module">
@@ -26,11 +26,30 @@ const G = [
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 let ctx, current = null, run = 0, litEl = null;
 const AC = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
-function unlock() { const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
+function unlock() { if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
 const cache = new Map();
 const load = u => { if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => AC().decodeAudioData(b, res, rej)))); return cache.get(u); };
 const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; s.start(); setTimeout(f, b.duration * 1000 + 400); });
-function stopAll() { run++; try { current?.stop(); } catch {} current = null; litEl?.classList.remove('lit'); litEl = null; }
+// key words: the same British female voice of this device that the word page uses (Settings there)
+const FEMALE_GB = ['Serena','Kate','Stephanie','Martha','Sonia','Libby','Maisie','Abbi','Bella','Hollie','Olivia','Mia','Hazel','Susan','Google UK English Female','Fiona'];
+function voice() {
+  if (!('speechSynthesis' in window)) return null;
+  const vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang));
+  let want = null; try { want = localStorage.getItem('wordVoice'); } catch {}
+  return vs.find(v => v.voiceURI === want) || vs.find(v => FEMALE_GB.some(n => v.name.includes(n))) || vs[0] || null;
+}
+function say(text) {
+  return new Promise(res => {
+    if (!('speechSynthesis' in window)) return res();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace('-', ' ')); u.lang = 'en-GB'; u.rate = 0.85;
+    const v = voice(); if (v) u.voice = v;
+    let d = false; const f = () => { if (!d) { d = true; res(); } }; u.onend = f; u.onerror = f;
+    speechSynthesis.speak(u); setTimeout(f, 4000);
+  });
+}
+let spoke = false;
+function stopAll() { try { speechSynthesis.cancel(); } catch {} run++; try { current?.stop(); } catch {} current = null; litEl?.classList.remove('lit'); litEl = null; }
 const root = document.getElementById('groups');
 for (const [title, items] of G) {
   const h = document.createElement('h2'); h.className = 'sec'; h.textContent = title; root.append(h);
@@ -42,10 +61,10 @@ for (const [title, items] of G) {
       unlock(); stopAll();
       const my = run; litEl = d; d.classList.add('lit');
       try {
-        const [pb, wb] = await Promise.all([load(`audio/phonemes/${id}.mp3?v=13`), load(`audio/words/${kw.replace("-", "")}.mp3?v=8`).catch(() => null)]);
+        const pb = await load(`audio/phonemes/${id}.mp3?v=13`);
         if (my !== run) return; await play(pb);
         if (my !== run) return; await new Promise(r => setTimeout(r, 450));
-        if (my !== run || !wb) return; await play(wb);
+        if (my !== run) return; await say(kw);
       } catch {}
       if (my === run) { d.classList.remove('lit'); litEl = null; }
     };

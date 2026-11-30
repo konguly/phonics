@@ -223,7 +223,7 @@ async function lookup(raw) {
   history.replaceState(null, '', `#${w}`);
   // warm up audio
   entry.segs.forEach(s => s.clips.forEach(c => phonemeBuffer(c).catch(() => {})));
-  if (entry.prerec) loadBuffer(`audio/words/${w}.mp3?v=${AV}`).catch(() => {});
+  if (entry.prerec && useKokoro()) loadBuffer(`audio/words/${w}.mp3?v=${AV}`).catch(() => {});
 }
 
 function render() {
@@ -275,7 +275,7 @@ function render() {
   const note = [];
   if (entry.tricky) note.push('<span class="tag">Tricky word</span>常用但拼法特殊的字，需特別記住');
   if (!entry.confident) note.push('<span class="warn">⚠ 這個字的拆法可能不完全符合規則，僅供參考</span>');
-  if (!entry.prerec) note.push(IS_MOBILE ? '此字的整字發音使用裝置內建的英式語音' : '此字的整字發音由瀏覽器即時產生');
+  if (useKokoro() && !entry.prerec) note.push(IS_MOBILE ? '此字的整字發音使用裝置內建的英式語音' : '此字的整字發音由瀏覽器即時產生');
   $('#note').innerHTML = note.join('　');
 }
 
@@ -331,9 +331,30 @@ function lightAll(on) { entry.segs.forEach((_, k) => light(k, on)); }
 // iPhone/iPad (and other phones) cannot run the 90 MB voice model: use the device's own British voice there
 const IS_MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const SPEECH = { speech: true };
+// The whole word is spoken by the device's own British female voice (chosen in Settings, remembered).
+// 'kokoro' = the pre-recorded / in-browser AI voice, kept as an option.
+const FEMALE_GB = ['Serena', 'Kate', 'Stephanie', 'Martha', 'Sonia', 'Libby', 'Maisie', 'Abbi', 'Bella', 'Hollie', 'Olivia', 'Mia', 'Hazel', 'Susan', 'Google UK English Female', 'Fiona'];
+const MALE_GB = ['Daniel', 'Arthur', 'Oliver', 'Jamie', 'George', 'Ryan', 'Thomas', 'Alfie', 'Elliot', 'Ethan', 'Noah', 'Google UK English Male'];
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } }
+function gbVoices() {
+  if (!('speechSynthesis' in window)) return [];
+  const rank = v => {
+    const f = FEMALE_GB.findIndex(n => v.name.includes(n)), m = MALE_GB.some(n => v.name.includes(n));
+    const quality = /Enhanced|Premium|Natural|Online|高品質|增強/i.test(v.name) ? 0 : 1;
+    return (f >= 0 ? 0 : m ? 2 : 1) * 100 + quality * 50 + (f >= 0 ? f : 40);
+  };
+  return speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
+}
+function chosenVoice() {
+  const vs = gbVoices(), want = store('wordVoice');
+  return vs.find(v => v.voiceURI === want) || vs[0] || null;
+}
+const useKokoro = () => store('wordVoice') === 'kokoro';
 async function getWordBuffer() {
   if (wordBuf) return wordBuf;
-  if (entry.prerec) wordBuf = await loadBuffer(`audio/words/${entry.word}.mp3?v=${AV}`);
+  // no British voice on this device: use the recording where there is one, rather than an American voice
+  if (!useKokoro() && (gbVoices().length || !entry.prerec)) wordBuf = SPEECH;
+  else if (entry.prerec) wordBuf = await loadBuffer(`audio/words/${entry.word}.mp3?v=${AV}`);
   else if (IS_MOBILE || !entry.phonemes) wordBuf = SPEECH;
   else {
     try { wordBuf = await withTimeout(synthWord(entry.phonemes), 120000); }
@@ -341,25 +362,35 @@ async function getWordBuffer() {
   }
   return wordBuf;
 }
-function britishVoice() {
-  const vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang));
-  const pref = ['Serena', 'Kate', 'Stephanie', 'Martha', 'Google UK English Female', 'Sonia', 'Libby', 'Hazel'];
-  for (const n of pref) { const v = vs.find(v => v.name.includes(n)); if (v) return v; }
-  return vs[0] || null;
-}
 function speakWord(word) {
   return new Promise(res => {
     if (!('speechSynthesis' in window)) return res();
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(word);
     u.lang = 'en-GB'; u.rate = 0.85;
-    const v = britishVoice(); if (v) u.voice = v;
+    const v = chosenVoice(); if (v) u.voice = v;
     let done = false; const fin = () => { if (!done) { done = true; res(); } };
     u.onend = fin; u.onerror = fin;
     speechSynthesis.speak(u);
     setTimeout(fin, 4000);
   });
 }
+// Settings: the voice menu
+function fillVoiceMenu() {
+  const sel = $('#voice'); if (!sel) return;
+  const vs = gbVoices(), want = store('wordVoice');
+  sel.innerHTML = '';
+  for (const v of vs) {
+    const female = FEMALE_GB.some(n => v.name.includes(n)), male = MALE_GB.some(n => v.name.includes(n));
+    const o = new Option(`${v.name}${female ? '（女聲）' : male ? '（男聲）' : ''}`, v.voiceURI);
+    sel.append(o);
+  }
+  sel.append(new Option('AI 語音 Kokoro（常用字預錄）', 'kokoro'));
+  const cur = want === 'kokoro' ? 'kokoro' : (chosenVoice()?.voiceURI || 'kokoro');
+  sel.value = cur;
+  $('#voiceNote').textContent = vs.length ? '' : '這個裝置沒有英國腔語音，請在系統設定中下載（iPhone：設定 → 輔助使用 → 朗讀內容 → 聲音 → 英文）。';
+}
+if ('speechSynthesis' in window) { fillVoiceMenu(); speechSynthesis.addEventListener?.('voiceschanged', fillVoiceMenu); }
 function playWord(wb) { return wb === SPEECH ? speakWord(entry.word) : playBuffer(wb); }
 
 let runId = 0;
@@ -440,6 +471,7 @@ $('#search').addEventListener('submit', e => {
 $('#play').addEventListener('click', playAll);
 $('#playWord').addEventListener('click', playWordOnly);
 $('#gap').addEventListener('input', e => { $('#gapv').textContent = (e.target.value / 1000).toFixed(2) + ' 秒'; });
+$('#voice')?.addEventListener('change', e => { store('wordVoice', e.target.value); wordBuf = null; unlockAudio(); if (entry) playWordOnly(); });
 $('#showLabels').addEventListener('change', e => $('#word').classList.toggle('hide-labels', !e.target.checked));
 document.addEventListener('keydown', e => {
   const q = $('#q'), inBox = document.activeElement === q;
