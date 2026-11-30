@@ -63,7 +63,7 @@
 </footer>
 <script>
 // index.html may be cached by the browser for ~10 minutes; version.txt never is, so new code loads at once
-fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '38').catch(() => '38').then(v => {
+fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '39').catch(() => '39').then(v => {
   window.APPV = v.trim(); const s = document.createElement('script'); s.type = 'module'; s.src = 'js/app.js?v=' + window.APPV; document.body.append(s);
 });
 </script>
