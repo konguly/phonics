@@ -1,8 +1,8 @@
-import { align } from './align.js?v=4';
+import { align } from './align.js?v=5';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = '14'; // bump when audio files are regenerated
+const AV = '15'; // bump when audio files are regenerated
 const VOICE = 'bf_isabella';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';

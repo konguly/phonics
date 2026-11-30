@@ -62,7 +62,7 @@ const R = {
   n: 'n|ŋ,1.3', nn: 'n', gn: 'n', ng: 'ŋ', nk: 'ŋ+k', p: 'p', pp: 'p', qu: 'k+w|k,1.3', que$: 'k',
   r: 'ɹ', rr: 'ɹ', wr: 'ɹ', rh: 'ɹ', s: 's|z|ʒ,1.5|ʃ,1.8', ss: 's|ʃ,1.5', se$: 's|z', sc: 's,1.2', st: 's,1.5',
   si: 'ʒ,1.2|ʃ,1.3', ssi: 'ʃ', sci: 'ʃ', ti: 'ʃ|tʃ,1.3', ci: 'ʃ,1.2', t: 't|tʃ,1.6', tt: 't|tʃ,1.6', th: 'θ|ð', ture: 'tʃ+ə',
-  v: 'v', ve: 'v,1.2', w: 'w', wh: 'w|h,1.3', x: 'k+s|ɡ+z|z,2', y: 'j|i|aɪ|ɪ,1.2', z: 'z', zz: 'z', ze$: 'z',
+  v: 'v', ve: 'v,1.2', w: 'w', wh: 'w|h,1.3', x: 'k+s|ɡ+z|z,2', y: 'j|i|aɪ|ɪ,1.2', z: 'z', zz: 'z|t+s,1.2', ze$: 'z',
   ce$: 's', ce: 's,1.4',
   // vowels
   a: 'a|eɪ,1.5|ɒ,1.4|ɔː,1.5|ɑː,1.5|ə,1.2|ɪ,1.6|eə,1.6|ɛ,1.6', ai: 'eɪ|ɛ,2', ay: 'eɪ', ea: 'iː|ɛ|eɪ,1.3|ɪ+ə,1.4', eigh: 'eɪ', ey: 'eɪ|iː|i',
@@ -80,6 +80,7 @@ const R = {
 delete R.war; delete R.quar; delete R.oo_;
 // linking r: r-controlled graphemes followed by a sounded /r/ (story, wearing)
 for (const g of ['ar','or','ur','ir','er','ear','air','are','ere','eer','ore','oar','oor','our','ure']) if (R[g]) R[g] += R[g].split('|').map(a => '|' + a.split(',')[0] + '+ɹ,' + ((+a.split(',')[1] || 1) + 0.1)).join('');
+// ...but not when that r starts a stressed syllable: a-r-ound, pa-pa-r-azzi, ca-r-eer
 
 const RULES = []; // {g, units:[...], cost, final}
 for (const [key, spec] of Object.entries(R)) {
@@ -118,6 +119,8 @@ export function align(word, ipa) {
   if (TRICKY[w]) return trickySegments(w);
   const U = ipaToUnits(ipa);
   const L = w.length, N = U.length;
+  const onsetR = new Set();                       // indices of /r/ units that begin a stressed syllable
+  for (const m of ipa.matchAll(/ɹ(?=[ˈˌ])/g)) onsetR.add(ipaToUnits(ipa.slice(0, m.index)).length);
   const memo = new Map();
   // state: i (letter), j (unit), pend (index of split 'e' or -1)
   function best(i, j, pend) {
@@ -141,6 +144,7 @@ export function align(word, ipa) {
       if (r.final && i + gl !== L && !(r.g !== 'ed' && w.slice(i + gl) === 's')) continue;
       const n = r.units.length;
       if (U.slice(j, j + n).join('+') !== r.units.join('+')) continue;
+      if (n > 1 && r.units[n - 1] === 'ɹ' && onsetR.has(j + n - 1)) continue;
       tryMove(r.cost, { g: r.g, units: r.units, i }, i + gl, j + n, pend);
     }
     // split digraph: V + consonant grapheme(s) + e
@@ -215,6 +219,8 @@ function soundFor(units) {
   if (units.length > 1 && units[units.length - 1] === 'ɹ' && SOUNDS[units.slice(0, -1).join('+')]) {
     const v = SOUNDS[units.slice(0, -1).join('+')]; return [[v[0], 'r'], v[1]];
   }
+  const combo = { 't+s': [['t', 's'], '/ts/'] }[units.join('+')];
+  if (combo) return combo;
   const whole = SOUNDS[units.join('+')];
   if (whole) return [[whole[0]], whole[1]];
   const parts = units.map(u => SOUNDS[u]).filter(Boolean);
