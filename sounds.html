@@ -34,9 +34,10 @@ const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSou
 const FEMALE_GB = ['Serena','Kate','Stephanie','Martha','Sonia','Libby','Maisie','Abbi','Bella','Hollie','Olivia','Mia','Hazel','Susan','Google UK English Female','Fiona'];
 function voice() {
   if (!('speechSynthesis' in window)) return null;
-  const vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang));
+  const rank = v => { const f = FEMALE_GB.findIndex(n => v.name.includes(n)); return (f >= 0 ? 0 : 100) + (/Enhanced|Premium/i.test(v.name + ' ' + v.voiceURI) ? 0 : 50) + (f >= 0 ? f : 40); };
+  const vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
   let want = null; try { want = localStorage.getItem('wordVoice'); } catch {}
-  return vs.find(v => v.voiceURI === want) || vs.find(v => FEMALE_GB.some(n => v.name.includes(n))) || vs[0] || null;
+  return vs.find(v => v.voiceURI === want) || vs[0] || null;
 }
 async function say(text) {
   if (!('speechSynthesis' in window)) return;

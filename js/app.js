@@ -340,7 +340,7 @@ function gbVoices() {
   if (!('speechSynthesis' in window)) return [];
   const rank = v => {
     const f = FEMALE_GB.findIndex(n => v.name.includes(n)), m = MALE_GB.some(n => v.name.includes(n));
-    const quality = /Enhanced|Premium|Natural|Online|高品質|增強/i.test(v.name) ? 0 : 1;
+    const quality = /Enhanced|Premium|Natural|Online|高品質|增強/i.test(v.name + ' ' + v.voiceURI) ? 0 : 1;
     return (f >= 0 ? 0 : m ? 2 : 1) * 100 + quality * 50 + (f >= 0 ? f : 40);
   };
   return speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
@@ -390,7 +390,7 @@ async function speakWord(word) {
 }
 function showVoice(v) {
   const n = $('#voiceNote'); if (!n || useKokoro()) return;
-  n.textContent = v ? `目前使用：${v.name}（共找到 ${gbVoices().length} 個英國腔語音）` : '找不到英國腔語音，正在用系統預設聲音。';
+  n.textContent = v ? `目前使用：${v.name}｜找到的英國腔語音：${gbVoices().map(x => x.name + (/enhanced|premium/i.test(x.voiceURI) ? '★' : '')).join('、')}` : '找不到英國腔語音，正在用系統預設聲音。';
 }
 // Settings: the voice menu
 function fillVoiceMenu() {
