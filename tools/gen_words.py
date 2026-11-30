@@ -12,7 +12,12 @@ rows = rows[part::parts]
 for n, (w, ph) in enumerate(rows):
     dst = os.path.join(OUT, w + '.mp3')
     if os.path.exists(dst): continue
-    seg = norm(word_audio(ph, speed=SPEED))
+    try:
+        seg = word_audio(ph, speed=SPEED)
+        if len(seg) < SR * 0.12: raise ValueError('too short')
+        seg = norm(seg)
+    except Exception as e:
+        print('FAILED', w, ph, e, flush=True); continue
     seg = np.concatenate([np.zeros(int(0.02 * SR)), seg, np.zeros(int(0.05 * SR))])
     wav = os.path.join(tmp, 'x.wav'); sf.write(wav, seg, SR)
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', wav, '-ac', '1', '-b:a', '40k', dst], check=True)

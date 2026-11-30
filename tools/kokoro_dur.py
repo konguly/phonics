@@ -10,7 +10,7 @@ _so = ort.SessionOptions()
 if os.environ.get('ORT_THREADS'): _so.intra_op_num_threads = int(os.environ['ORT_THREADS']); _so.inter_op_num_threads = 1
 sess=ort.InferenceSession(os.path.join(M, 'kokoro-dur.onnx'), _so)
 voices=np.load(os.path.join(M, 'voices-v1.0.bin'))
-def synth(ph, voice='bf_emma', speed=1.0):
+def synth(ph, voice=os.environ.get('VOICE', 'bf_isabella'), speed=1.0):
     toks=[V[c] for c in ph if c in V]
     style=voices[voice][len(toks)]
     ids=np.array([[0,*toks,0]],dtype=np.int64)

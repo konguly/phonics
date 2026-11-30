@@ -64,15 +64,37 @@ def after_prefix_vowel(pat, rms, fu):
             return max(0, i - 1)
     return v0
 
+FRIC_END = {'s', 'z', 'ʃ', 'ʒ', 'f', 'v', 'θ', 'ð', 'tʃ', 'dʒ'}
+
+def last_unit(ph):
+    s = ph.replace('ˈ', '').replace('ˌ', '').replace('ː', '')
+    return s[-2:] if s[-2:] in ('tʃ', 'dʒ') else s[-1:]
+
+def suffix_for(ph):
+    # a throw-away word after the target, so the voice ends the word cleanly (no trailing "uh")
+    return ' pˈɒt' if last_unit(ph) in FRIC_END else ' sˈəʊ'
+
+def suffix_start(pat, ph):
+    """frame where the throw-away suffix begins"""
+    v = runs(pat, '#', 8)
+    last_v = v[-1][0] if v else len(pat)
+    if last_unit(ph) in FRIC_END:            # ... word-final hiss, then the closure of /p/
+        gaps = [g for g in runs(pat[:last_v], '.', 2)]
+        return gaps[-1][0] + 1 if gaps else last_v
+    r = [x for x in runs(pat[:last_v], 'S', 4)]  # the /s/ of "so"
+    if not r: return last_v
+    # a final stop releases into that /s/: keep 30 ms of it (faded out) so the burst survives
+    return r[-1][0] + (3 if last_unit(ph) in STOPS else 0)
+
 def word_audio(ph, speed=0.9):
     """ph = Kokoro phoneme string of one word. Returns float32 audio without the onset artefact."""
     fu = first_unit(ph)
     if fu in HISS_START:
-        a, d, toks = synth('ə ' + ph, speed=speed)
+        a, d, toks = synth('ə ' + ph + suffix_for(ph), speed=speed)
         pat, rms = classes(a)
         start = after_prefix_vowel(pat, rms, fu)
     else:
-        a, d, toks = synth('ˈɪs ' + ph, speed=speed)       # prefix absorbs the onset artefact
+        a, d, toks = synth('ˈɪs ' + ph + suffix_for(ph), speed=speed)  # prefix absorbs the onset artefact
         pat, rms = classes(a)
         r = nearest_run(runs(pat, 'S', 3), token_end(d, 2))   # the /s/ of "is" (+ /h/ if any)
         s_end = r[1] if r else 0
@@ -86,5 +108,7 @@ def word_audio(ph, speed=0.9):
                 break
         else:
             start = s_end
-    end = min(len(rms), speech_end(rms) + 6)
-    return fade(a[start * H:end * H], 0.004, 0.03)
+    end = suffix_start(pat, ph)
+    if end <= start + 8:                       # suffix not found where expected: fall back to the energy
+        end = min(len(rms), speech_end(rms) + 6)
+    return fade(a[start * H:end * H], 0.004, 0.025)

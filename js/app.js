@@ -2,8 +2,8 @@ import { align } from './align.js?v=4';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = '7'; // bump when audio files are regenerated
-const VOICE = 'bf_emma';
+const AV = '8'; // bump when audio files are regenerated
+const VOICE = 'bf_isabella';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
@@ -81,6 +81,17 @@ function getTTS() {
 // word out right after the prefix, exactly like tools/cutter.py does for the pre-made files.
 const FRIC = new Set(['s', 'f', 'θ', 'ʃ', 'z', 'ʒ', 'v', 'ð', 'tʃ', 'dʒ']);
 const STOPS = new Set(['p', 'b', 't', 'd', 'k', 'ɡ', 'tʃ', 'dʒ']);
+const FRIC_END = new Set(['s', 'z', 'ʃ', 'ʒ', 'f', 'v', 'θ', 'ð', 'tʃ', 'dʒ']);
+function lastUnit(ph) { const s = ph.replace(/[ˈˌː]/g, ''); return ['tʃ', 'dʒ'].includes(s.slice(-2)) ? s.slice(-2) : s.slice(-1); }
+// throw-away word after the target, so the voice ends the word cleanly (no trailing "uh")
+function suffixFor(ph) { return FRIC_END.has(lastUnit(ph)) ? ' pˈɒt' : ' sˈəʊ'; }
+function suffixStart(pat, lu) {
+  const v = runsOf(pat, '#', 8); const lastV = v.length ? v[v.length - 1][0] : pat.length;
+  if (FRIC_END.has(lu)) { const g = runsOf(pat.slice(0, lastV), '\\.', 2); return g.length ? g[g.length - 1][0] + 1 : lastV; }
+  const r = runsOf(pat.slice(0, lastV), 'S', 4);
+  if (!r.length) return lastV;
+  return r[r.length - 1][0] + (STOPS.has(lu) ? 3 : 0);
+}
 function firstUnit(ph) { const s = ph.replace(/[ˈˌ]/g, ''); return ['tʃ', 'dʒ'].includes(s.slice(0, 2)) ? s.slice(0, 2) : s[0]; }
 function frameClasses(a, H) {
   const n = Math.floor(a.length / H); let pat = ''; const rms = [];
@@ -94,7 +105,7 @@ function frameClasses(a, H) {
   return { pat, rms };
 }
 function runsOf(pat, ch, min) { const out = []; const re = new RegExp(`${ch}{${min},}`, 'g'); let m; while ((m = re.exec(pat))) out.push([m.index, m.index + m[0].length]); return out; }
-function cutWord(a, sr, fu) {
+function cutWord(a, sr, fu, lu) {
   const H = Math.round(sr / 100), { pat, rms } = frameClasses(a, H);
   const voicedStart = (runsOf(pat, '#', 5)[0] || [0, 0])[0];
   if (FRIC.has(fu)) {                       // after the throw-away "ə": first hiss or clear dip in level
@@ -106,7 +117,7 @@ function cutWord(a, sr, fu) {
       if (['s', 'f', 'θ', 'ʃ'].includes(fu)) for (let k = i; k < Math.min(pat.length, i + 6); k++) if (pat[k] === 'S') { j = k; break; }
       st = Math.max(0, j - 1); break;
     }
-    return finishCut(a, sr, H, rms, st);
+    return finishCut(a, sr, H, rms, st, suffixStart(pat, lu));
   }
   const sRuns = runsOf(pat, 'S', FRIC.has(fu) ? 2 : 4).filter(r => r[0] > voicedStart);
   let start = 0;
@@ -115,13 +126,12 @@ function cutWord(a, sr, fu) {
     if (fu === 'h') start = Math.max(sRuns[0][0], sEnd - 6);
     else if (STOPS.has(fu)) { const g = runsOf(pat.slice(sEnd, sEnd + 18), '\\.', 2)[0]; if (g) start = sEnd + Math.max(g[0], g[1] - 4); }
   }
-  return finishCut(a, sr, H, rms, start);
+  return finishCut(a, sr, H, rms, start, suffixStart(pat, lu));
 }
-function finishCut(a, sr, H, rms, start) {
-  let end = rms.length; while (end > start && rms[end - 1] < -50) end--;
-  end = Math.min(rms.length, end + 6);
+function finishCut(a, sr, H, rms, start, end) {
+  if (!(end > start + 5)) { end = rms.length; while (end > start && rms[end - 1] < -50) end--; end = Math.min(rms.length, end + 6); }
   const out = a.slice(start * H, end * H);
-  const fi = Math.round(sr * 0.004), fo = Math.round(sr * 0.03);
+  const fi = Math.round(sr * 0.004), fo = Math.round(sr * 0.025);
   for (let i = 0; i < fi && i < out.length; i++) out[i] *= i / fi;
   for (let i = 0; i < fo && i < out.length; i++) out[out.length - 1 - i] *= i / fo;
   let peak = 0; for (const v of out) peak = Math.max(peak, Math.abs(v));
@@ -133,11 +143,12 @@ async function synthWord(phonemes) {
   const tts = await getTTS();
   setStatus('正在產生單字發音…');
   const fu = firstUnit(phonemes);
-  const prefixed = (FRIC.has(fu) ? 'ə ' : 'ˈɪs ') + phonemes;
+  const lu = lastUnit(phonemes);
+  const prefixed = (FRIC.has(fu) ? 'ə ' : 'ˈɪs ') + phonemes + suffixFor(phonemes);
   const { input_ids } = tts.tokenizer(prefixed, { truncation: true });
   const raw = await tts.generate_from_ids(input_ids, { voice: VOICE, speed: SPEED });
   setStatus('');
-  const data = cutWord(raw.audio, raw.sampling_rate, fu);
+  const data = cutWord(raw.audio, raw.sampling_rate, fu, lu);
   const c = audioCtx();
   const buf = c.createBuffer(1, data.length, raw.sampling_rate);
   buf.copyToChannel(data, 0);
