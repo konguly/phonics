@@ -34,6 +34,7 @@ const load = u => { if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (!r.
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let lastSpeech = 0, booster = null;
 function outNode(c) {
+  return c.destination;   // booster off: it amplified recording noise (heard on iPad); Kokoro is the iPhone/iPad default now
   if (!IS_IOS || Date.now() - lastSpeech > 3500) return c.destination;
   if (!booster) { const k = c.createDynamicsCompressor(); k.threshold.value = -20; k.knee.value = 6; k.ratio.value = 12; k.attack.value = 0.002; k.release.value = 0.1; booster = c.createGain(); booster.gain.value = 5; booster.connect(k); k.connect(c.destination); }
   return booster;

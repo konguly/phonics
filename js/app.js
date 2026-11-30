@@ -3,7 +3,7 @@ import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '32'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '33'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -48,6 +48,7 @@ let current = null; // currently playing source
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let lastSpeech = 0, booster = null;
 function outNode(c) {
+  return c.destination;   // booster off: it amplified recording noise (heard on iPad); Kokoro is the iPhone/iPad default now
   if (!IS_IOS || Date.now() - lastSpeech > 3500) return c.destination;
   if (!booster) {
     const comp = c.createDynamicsCompressor();
