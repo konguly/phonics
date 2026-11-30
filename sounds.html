@@ -38,12 +38,14 @@ function voice() {
   let want = null; try { want = localStorage.getItem('wordVoice'); } catch {}
   return vs.find(v => v.voiceURI === want) || vs.find(v => FEMALE_GB.some(n => v.name.includes(n))) || vs[0] || null;
 }
-function say(text) {
+async function say(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  if (!speechSynthesis.getVoices().length) await new Promise(r => { const t = setTimeout(r, 1500); speechSynthesis.addEventListener?.('voiceschanged', () => { clearTimeout(t); r(); }, { once: true }); });
+  await new Promise(r => setTimeout(r, 60));
   return new Promise(res => {
-    if (!('speechSynthesis' in window)) return res();
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace('-', ' ')); u.lang = 'en-GB'; u.rate = 0.85;
-    const v = voice(); if (v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(text.replace('-', ' ')); u.rate = 0.85;
+    const v = voice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
     let d = false; const f = () => { if (!d) { d = true; res(); } }; u.onend = f; u.onerror = f;
     speechSynthesis.speak(u); setTimeout(f, 4000);
   });

@@ -362,18 +362,35 @@ async function getWordBuffer() {
   }
   return wordBuf;
 }
-function speakWord(word) {
+// iPhone loads its voice list late; without a voice set it falls back to its default British voice (Daniel, male)
+function voicesReady(ms = 1500) {
   return new Promise(res => {
-    if (!('speechSynthesis' in window)) return res();
-    speechSynthesis.cancel();
+    if (speechSynthesis.getVoices().length) return res();
+    const t = setTimeout(res, ms);
+    speechSynthesis.addEventListener?.('voiceschanged', () => { clearTimeout(t); res(); }, { once: true });
+  });
+}
+async function speakWord(word) {
+  if (!('speechSynthesis' in window)) return;
+  const busy = speechSynthesis.speaking || speechSynthesis.pending;
+  speechSynthesis.cancel();
+  await voicesReady();
+  if (busy) await new Promise(r => setTimeout(r, 60));   // Safari drops the chosen voice when speaking right after cancel
+  return new Promise(res => {
     const u = new SpeechSynthesisUtterance(word);
-    u.lang = 'en-GB'; u.rate = 0.85;
-    const v = chosenVoice(); if (v) u.voice = v;
+    const v = chosenVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
+    u.rate = 0.85;
+    showVoice(v);
     let done = false; const fin = () => { if (!done) { done = true; res(); } };
     u.onend = fin; u.onerror = fin;
     speechSynthesis.speak(u);
     setTimeout(fin, 4000);
   });
+}
+function showVoice(v) {
+  const n = $('#voiceNote'); if (!n || useKokoro()) return;
+  n.textContent = v ? `目前使用：${v.name}（共找到 ${gbVoices().length} 個英國腔語音）` : '找不到英國腔語音，正在用系統預設聲音。';
 }
 // Settings: the voice menu
 function fillVoiceMenu() {
@@ -388,7 +405,8 @@ function fillVoiceMenu() {
   sel.append(new Option('AI 語音 Kokoro（常用字預錄）', 'kokoro'));
   const cur = want === 'kokoro' ? 'kokoro' : (chosenVoice()?.voiceURI || 'kokoro');
   sel.value = cur;
-  $('#voiceNote').textContent = vs.length ? '' : '這個裝置沒有英國腔語音，請在系統設定中下載（iPhone：設定 → 輔助使用 → 朗讀內容 → 聲音 → 英文）。';
+  if (vs.length) showVoice(chosenVoice());
+  else $('#voiceNote').textContent = '這個裝置沒有英國腔語音，請在系統設定中下載（iPhone：設定 → 輔助使用 → 語音內容 → 聲音 → 英文）。';
 }
 if ('speechSynthesis' in window) { fillVoiceMenu(); speechSynthesis.addEventListener?.('voiceschanged', fillVoiceMenu); }
 function playWord(wb) { return wb === SPEECH ? speakWord(entry.word) : playBuffer(wb); }
