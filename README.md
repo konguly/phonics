@@ -20,7 +20,7 @@ a‑e、e‑e、i‑e、o‑e、u‑e 這類分開的字母組合（split digrap
 |---|---|
 | 英式發音 | espeak-ng `en`（英式），與 Kokoro 使用相同的音標字串 |
 | 拆音 | `js/align.js`：以動態規劃把字母對齊音素，規則表依 SSP alphabetic code（含 split digraph、-le /ul/、x /ks/、qu /kw/、nk /ngk/、-ture /chu/、tricky words） |
-| 音素音檔 | 本站作者親自錄製的音素（`tools/import_my_recordings.py`：裁掉前後空白、統一音量）；/oor/、/yoor/ 暫用真人錄音的英式 44 音素（取自 [minormending/learn-letters](https://github.com/minormending/learn-letters/tree/main/audio)，該專案註明為 public-use phoneme set），裁掉靜音並統一音量；/kw/、/ul/、/chu/ 從整字聲音自然唸出的 queen、bottle、picture 中切出，保留口腔的連續動作（`tools/gen_coarticulated.py`）；/ks/、/gz/、/ngk/、/yoo/ 只取前一個音的核心（如 k 的爆破、ch 的摩擦、y 的滑音），再以交叉淡入接上後一個音，聽起來是一個音（`tools/join_phonemes.py`）；ure 本身即 /yoor/，/oor/ 取其母音段，/yoo/ 由 ure 的 y 滑音接 oo 而成（`tools/import_phonemes.py`） |
+| 音素音檔 | 本站作者親自錄製的音素（`tools/import_my_recordings.py`：裁掉前後空白、統一音量）；/yoor/ 暫用真人錄音的英式 44 音素（取自 [minormending/learn-letters](https://github.com/minormending/learn-letters/tree/main/audio)，該專案註明為 public-use phoneme set），裁掉靜音並統一音量；/kw/、/ul/、/chu/ 從整字聲音自然唸出的 queen、bottle、picture 中切出，保留口腔的連續動作（`tools/gen_coarticulated.py`）；/ks/、/gz/、/ngk/、/yoo/ 只取前一個音的核心（如 k 的爆破、ch 的摩擦、y 的滑音），再以交叉淡入接上後一個音，聽起來是一個音（`tools/join_phonemes.py`）；ure 本身即 /yoor/，/oor/ 取其母音段，/yoo/ 由 ure 的 y 滑音接 oo 而成（`tools/import_phonemes.py`） |
 | 整字音檔 | `tools/gen_words.py` 預先產生；其餘在瀏覽器用 kokoro-js 即時產生 |
 
 ## 重新產生資料
