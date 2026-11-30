@@ -185,19 +185,12 @@ function finalize(w, path, cost) {
     if (prev && prev.pendingSilent) { prev.g += p.g; prev.units = p.units; prev.end = p.i + p.g.replace('-e', '').length; prev.pendingSilent = false; if (p.split) prev.split = p.split; continue; }
     segs.push({ g: p.g, units: p.units, start: p.i, end: p.i + (p.split ? 1 : p.g.length), split: p.split, guess: p.guess });
   }
-  // split digraph whose 'e' also softens a preceding c/g: arrange = a rr a-e n ge, nice = n i-e ce
-  for (const sp of segs) {
-    if (sp.split == null) continue;
-    const prev = segs.find(x => x.split == null && x.end === sp.split && /^(g|c|dg)$/.test(w.slice(x.start, x.end)) &&
-      (x.units.join() === 'dʒ' || x.units.join() === 's'));
-    if (prev) { prev.end = sp.split + 1; prev.sharedE = true; }
-  }
   const out = segs.map(s => {
     const key = s.units.join('+');
     const [clips, label] = soundFor(s.units);
     return {
       text: s.split != null ? s.g : w.slice(s.start, s.end),
-      start: s.start, end: s.end, split: s.split ?? null, sharedE: !!s.sharedE,
+      start: s.start, end: s.end, split: s.split ?? null,
       clips, label, units: s.units, guess: !!s.guess,
     };
   });
