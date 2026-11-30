@@ -42,6 +42,7 @@ const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSou
 // key words: the same British female voice of this device that the word page uses (Settings there)
 const FEMALE_GB = ['Serena','Kate','Stephanie','Martha','Sonia','Libby','Maisie','Abbi','Bella','Hollie','Olivia','Mia','Hazel','Susan','Google UK English Female','Fiona'];
 const ROBOT_F = ['Shelley','Sandy','Flo','Grandma'];
+const OTHER_F = ['Moira','Karen','Tessa','Samantha','Catherine','Veena','Zira','Aria','Jenny','Ava','Allison','Victoria','Google US English'];
 function kokoroMode() {
   let want = null; try { want = localStorage.getItem('wordVoice'); } catch {}
   if (want === 'kokoro') return true;
@@ -52,7 +53,8 @@ function voice() {
   if (!('speechSynthesis' in window)) return null;
   const rank = v => { const f = FEMALE_GB.findIndex(n => v.name.includes(n)); return (f >= 0 ? 0 : ROBOT_F.some(n => v.name.includes(n)) ? 100 : 200) + (/Enhanced|Premium/i.test(v.name + ' ' + v.voiceURI) ? 0 : 50) + (f >= 0 ? f : 40); };
   const female = v => FEMALE_GB.some(n => v.name.includes(n)) || ROBOT_F.some(n => v.name.includes(n));   // never a male voice
-  const vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang) && female(v)).sort((a, b) => rank(a) - rank(b));
+  let vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang) && female(v)).sort((a, b) => rank(a) - rank(b));
+  if (!vs.length) vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang) && OTHER_F.some(n => v.name.includes(n)));   // a female voice of another accent
   let want = null; try { want = localStorage.getItem('wordVoice'); } catch {}
   return vs.find(v => v.voiceURI === want) || vs[0] || null;
 }
@@ -63,7 +65,8 @@ async function say(text) {
   await new Promise(r => setTimeout(r, 60));
   return new Promise(res => {
     const u = new SpeechSynthesisUtterance(text.replace('-', ' ')); u.rate = 0.85;
-    const v = voice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
+    const v = voice(); if (!v) return res();   // no female voice: stay silent rather than use a male one
+    u.voice = v; u.lang = v.lang;
     let d = false; const f = () => { lastSpeech = Date.now(); if (!d) { d = true; res(); } }; u.onend = f; u.onerror = f;
     lastSpeech = Date.now(); speechSynthesis.speak(u); setTimeout(f, 4000);
   });
@@ -85,7 +88,8 @@ for (const [title, items] of G) {
         if (my !== run) return; await play(pb);
         if (my !== run) return; await new Promise(r => setTimeout(r, 450));
         if (my !== run) return;
-        if (kokoroMode() && !kw.includes('-')) await play(await load(`audio/words/${kw}.mp3?v=14`));
+        // the recorded British female voice; also whenever the device has no female voice (never a male one)
+        if ((kokoroMode() || !voice()) && !kw.includes('-')) await play(await load(`audio/words/${kw}.mp3?v=14`));
         else await say(kw);
       } catch {}
       if (my === run) { d.classList.remove('lit'); litEl = null; }

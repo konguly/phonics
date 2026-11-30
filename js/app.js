@@ -3,7 +3,7 @@ import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '30'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '31'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -375,7 +375,7 @@ const useKokoro = () => { const w = store('wordVoice'); return w === 'kokoro' ||
 async function getWordBuffer() {
   if (wordBuf) return wordBuf;
   // no British voice on this device: use the recording where there is one, rather than an American voice
-  if (!useKokoro() && (gbVoices().length || !entry.prerec)) wordBuf = SPEECH;
+  if (!useKokoro() && gbVoices().length) wordBuf = SPEECH;
   else if (entry.prerec) wordBuf = await loadBuffer(`audio/words/${entry.word}.mp3?v=${AV}`);
   else if (IS_MOBILE || !entry.phonemes) wordBuf = SPEECH;
   else {
@@ -401,7 +401,8 @@ async function speakWord(word) {
   return new Promise(res => {
     const u = new SpeechSynthesisUtterance(word);
     const v = chosenVoice();
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
+    if (!v) return res();   // no female voice on this device: stay silent rather than use a male one
+    u.voice = v; u.lang = v.lang;
     u.rate = 0.85;
     showVoice(v);
     let done = false; const fin = () => { lastSpeech = Date.now(); if (!done) { done = true; res(); } };
