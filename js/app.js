@@ -3,7 +3,7 @@ import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '37'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '36'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -532,9 +532,6 @@ document.addEventListener('keydown', e => {
 // touch / press on a letter group plays its sound; sliding slowly plays each group in turn;
 // a quick swipe across the word plays the whole word when the finger lifts.
 const FAST_MS = 130;
-// a swipe is judged by the speed of the finger / mouse relative to the letter size (em per second),
-// so it works the same on a phone, a large iPad screen and a PC with a mouse
-const V_FAST = 3.5;
 let drag = null;
 function segAt(x, y) {
   const el = document.elementFromPoint(x, y)?.closest?.('.chunk');
@@ -543,15 +540,10 @@ function segAt(x, y) {
 }
 function onPoint(e) {
   if (!drag || !entry) return;
-  const now = performance.now();
-  if (drag.px != null) {                               // smoothed speed in em per second
-    const dt = Math.max(1, now - drag.pt), v = Math.hypot(e.clientX - drag.px, e.clientY - drag.py) / drag.em / (dt / 1000);
-    drag.vel = drag.vel * 0.5 + v * 0.5;
-  }
-  drag.px = e.clientX; drag.py = e.clientY; drag.pt = now;
   const k = segAt(e.clientX, e.clientY);
   if (k == null || k === drag.last) return;
-  if (drag.last != null && (now - drag.lastT < FAST_MS || drag.vel > V_FAST)) drag.fast = true;
+  const now = performance.now();
+  if (drag.last != null && now - drag.lastT < FAST_MS) drag.fast = true;
   clearTimeout(drag.timer); drag.pending = null;
   drag.last = k; drag.lastT = now; drag.seen.add(k);
   if (drag.fast) {                                  // a swipe: no single sounds; the groups passed stay lit
@@ -561,19 +553,13 @@ function onPoint(e) {
   stop(); lightAll(false); light(k, true);          // the light follows the finger at once
   // wait a moment before sounding it: if the finger is already on the next group, it is a swipe
   drag.pending = k;
-  const wait = () => {
-    if (!drag || drag.pending !== k || drag.fast) return;
-    if (drag.vel > V_FAST && performance.now() - drag.pt < 60) { drag.timer = setTimeout(wait, 60); return; }   // still moving fast
-    drag.pending = null; playSegment(k);
-  };
-  drag.timer = setTimeout(wait, FAST_MS);
+  drag.timer = setTimeout(() => { if (drag && drag.pending === k && !drag.fast) { drag.pending = null; playSegment(k); } }, FAST_MS);
 }
 const wordBox = $('#word');
 wordBox.addEventListener('pointerdown', e => {
   if (!entry) return;
   unlockAudio();
-  drag = { last: null, lastT: 0, fast: false, seen: new Set(), timer: 0, pending: null,
-           px: null, py: 0, pt: 0, vel: 0, em: parseFloat(getComputedStyle(wordBox).fontSize) || 60 };
+  drag = { last: null, lastT: 0, fast: false, seen: new Set(), timer: 0, pending: null };
   try { wordBox.setPointerCapture(e.pointerId); } catch {}
   onPoint(e);
 });
