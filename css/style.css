@@ -26,7 +26,7 @@ main { max-width: 920px; margin: 0 auto; padding: 0 20px 40px; }
 #stage { display: flex; justify-content: center; overflow-x: auto; overflow-y: visible; padding: 14px 0 6px; }
 
 /* the word */
-.word { position: relative; display: inline-flex; align-items: flex-start; font-family: "Andika", sans-serif; font-size: clamp(3.2rem, 13vw, 7rem); line-height: 1; padding-top: .6em; }
+.word { font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0; position: relative; display: inline-flex; align-items: flex-start; font-family: "Andika", sans-serif; font-size: clamp(3.2rem, 13vw, 7rem); line-height: 1; padding-top: .6em; }
 .chunk { position: relative; display: inline-flex; flex-direction: column; align-items: center; margin: 0 .07em; cursor: pointer; border-radius: .12em; transition: background .12s, color .12s, text-shadow .12s; }
 .chunk .letters { padding: 0 .04em .2em; line-height: 1; }
 .chunk .bar { display: block; height: .07em; min-height: 4px; width: 100%; background: var(--line); border-radius: 99px; transition: background .12s, box-shadow .12s; }

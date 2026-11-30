@@ -1,9 +1,9 @@
-import { align } from './align.js?v=9';
+import { align } from './align.js?v=10';
 import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '41'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '42'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
