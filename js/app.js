@@ -254,21 +254,37 @@ function render() {
   $('#note').innerHTML = note.join('　');
 }
 
+// top of the visible glyph (not of the font box), measured with the same font
+const _cv = document.createElement('canvas').getContext('2d');
+function glyphTop(span) {
+  const cs = getComputedStyle(span), r = span.getBoundingClientRect();
+  _cv.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const m = _cv.measureText(span.textContent || 'x');
+  const fontAsc = m.fontBoundingBoxAscent ?? parseFloat(cs.fontSize) * 0.9;
+  const fontDesc = m.fontBoundingBoxDescent ?? parseFloat(cs.fontSize) * 0.25;
+  const baseline = r.top + (r.height - (fontAsc + fontDesc)) / 2 + fontAsc;   // line-height may differ from the font box
+  return baseline - (m.actualBoundingBoxAscent ?? parseFloat(cs.fontSize) * 0.5);
+}
 function drawArcs(svg) {
   const box = $('#word');
   const br = box.getBoundingClientRect();
   svg.setAttribute('viewBox', `0 0 ${br.width} ${br.height}`);
   svg.innerHTML = '';
+  const fs = parseFloat(getComputedStyle(box).fontSize);
   entry.segs.forEach((s, k) => {
     if (s.split == null) return;
-    const a = entry.letterEl[s.start].getBoundingClientRect(), b = entry.letterEl[s.split].getBoundingClientRect();
-    if (!a || !b) return;
+    const A = entry.letterEl[s.start], B = entry.letterEl[s.split];
+    const a = A.getBoundingClientRect(), b = B.getBoundingClientRect();
     const x1 = a.left + a.width / 2 - br.left, x2 = b.left + b.width / 2 - br.left;
-    const y = a.top - br.top - a.height * 0.02;
-    const h = Math.min(br.height * 0.3, Math.max(br.height * 0.16, (x2 - x1) * 0.22));
+    // ends just above the two letters; the top just clears the tallest letter in between
+    const endY = Math.min(glyphTop(A), glyphTop(B)) - br.top - fs * 0.11;
+    let tallest = endY + fs * 0.11;
+    for (let i = s.start + 1; i < s.split; i++) tallest = Math.min(tallest, glyphTop(entry.letterEl[i]) - br.top);
+    const peakY = Math.min(endY - fs * 0.3, tallest - fs * 0.12);
+    const h = (endY - peakY) / 0.75;                  // a cubic with both controls at y-h peaks at y-0.75h
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    p.setAttribute('d', `M ${x1} ${y} C ${x1} ${y - h}, ${x2} ${y - h}, ${x2} ${y}`);
-    p.setAttribute('stroke-width', Math.max(4, br.height * 0.03));
+    p.setAttribute('d', `M ${x1} ${endY} C ${x1} ${endY - h}, ${x2} ${endY - h}, ${x2} ${endY}`);
+    p.setAttribute('stroke-width', Math.max(4, fs * 0.06));
     svg.append(p);
     entry.arcEls[k] = p;
   });
