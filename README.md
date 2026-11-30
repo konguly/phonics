@@ -5,14 +5,14 @@
 1. 每組字母依序發亮（黃色）並唸出音素，例如 **b → oo → k**
 2. 最後整個字一起發亮，唸出 **book**
 
-a‑e、e‑e、i‑e、o‑e、u‑e 這類分開的字母組合（split digraph）以上方弧線相連。音素為真人錄音的英國女聲，整字由英國女聲 Kokoro TTS（`bf_isabella`）發音。
+a‑e、e‑e、i‑e、o‑e、u‑e 這類分開的字母組合（split digraph）以上方弧線相連。音素為真人錄音的英國女聲，整字由裝置內建的英國腔女聲，或預錄的英國女聲 Kokoro TTS（`bf_alice`）發音。
 
-整字使用使用者裝置內建的英國腔女聲朗讀（iPhone：Serena、Kate、Stephanie、Martha；Windows：Hazel，Edge 另有 Sonia、Libby；Chrome：Google UK English Female），可在設定中更換；Kokoro AI 語音保留為選項。
+整字使用使用者裝置內建的英國腔女聲朗讀（Windows：Hazel，Edge 另有 Sonia、Libby；Chrome：Google UK English Female），可在設定中更換。iPhone 的 Safari 不提供自然的英國女聲給網頁使用，因此 iPhone 預設使用預錄的 Kokoro 聲音。
 
 👉 網站：https://konguly.github.io/phonics/
 
 ## 功能
-- 任意英文單字都能查。約 5,700 個常用字與 Floppy's Phonics 書中單字已預先產生音檔，其餘單字由瀏覽器即時產生同一個聲音（首次需下載約 90 MB 模型，之後存在瀏覽器快取）。
+- 任意英文單字都能查。約 9,100 個字（常用字、Floppy's Phonics 書中單字、大考中心高中英文參考詞彙表 Level 1–6）已預先產生音檔，其餘單字由瀏覽器即時產生同一個聲音（首次需下載約 90 MB 模型，之後存在瀏覽器快取）。
 - 點任一組字母可單獨聽該音素；可調整音素間隔、隱藏 /ai/ 等音素標示。
 - 「音素表」頁列出 44 個音素與關鍵字，可逐一試聽。
 - 網址可直接帶單字，例如 `…/phonics/#knight`。
@@ -26,7 +26,7 @@ a‑e、e‑e、i‑e、o‑e、u‑e 這類分開的字母組合（split digrap
 | 整字音檔 | `tools/gen_words.py` 預先產生；其餘在瀏覽器用 kokoro-js 即時產生 |
 
 ## 字庫
-- `data/words.json`：約 5,700 個常用字與 Floppy 書中單字，有預錄整字音檔。
+- `data/words.json`：約 9,100 個字（常用字、Floppy 書中單字、大考中心高中 Level 1–6），有預錄整字音檔（Kokoro `bf_alice`；只去除開頭雜音，保留自然收尾）。
 - `data/w/<前兩個字母>.json`：另外約 52,000 個字的拆法（`tools/build_shards.mjs`），整字在電腦上由瀏覽器即時產生，在手機上使用裝置內建的英式語音。
 
 ## 重新產生資料
