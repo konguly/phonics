@@ -76,3 +76,26 @@ h2.sec { font-size: 1.05rem; margin: 26px 0 10px; }
 .chunk .l.lit { background: var(--glow-soft); text-shadow: 0 0 .18em rgba(255, 196, 0, .65); }
 .word { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .opts select { font: inherit; padding: 4px 8px; border: 1px solid #d9d4c7; border-radius: 8px; background: #fff; max-width: 70vw; }
+
+/* dark mode: follows the system setting */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e8ecf1; --muted: #9aa4b2; --line: #c9d2dd;
+    --glow: #ffcf1a; --glow-soft: rgba(255, 207, 26, .22);
+    --bg: #14181d; --card: #1e242b; --accent: #3aa6bb;
+    color-scheme: dark;
+  }
+  nav a.on { background: var(--ink); color: #14181d; }
+  #q, .opts select { background: #10151a; color: var(--ink); border-color: #3a434e; }
+  #card { box-shadow: 0 6px 30px rgba(0,0,0,.45); }
+  .chunk.silent .letters { color: #6b7480; }
+  .chunk.lit, .chunk .l.lit { text-shadow: 0 0 .18em rgba(255, 196, 0, .5); color: #fff6cc; }
+  .chunk.lit .lab { color: #ffd84d; }
+  .ghost { background: #10151a; color: var(--ink); border-color: #3a434e; }
+  .note .tag { background: #16343b; }
+  .note .warn { color: #f59e0b; }
+  .status .bar { background: #2b333c; }
+  .help { color: #c3cad3; }
+  .snd { background: var(--card); box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+  .snd.lit { background: rgba(255, 207, 26, .22); }
+}
