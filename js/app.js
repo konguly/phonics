@@ -3,7 +3,7 @@ import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '37'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '38'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -545,11 +545,20 @@ function onPoint(e) {
   if (!drag || !entry) return;
   const now = performance.now();
   if (drag.px != null) {                               // smoothed speed in em per second
-    const dt = Math.max(1, now - drag.pt), v = Math.hypot(e.clientX - drag.px, e.clientY - drag.py) / drag.em / (dt / 1000);
+    const dist = Math.hypot(e.clientX - drag.px, e.clientY - drag.py);
+    const dt = Math.max(1, now - drag.pt), v = dist / drag.em / (dt / 1000);
     drag.vel = drag.vel * 0.5 + v * 0.5;
+    // a quick flick can jump over whole groups between two events: count the groups it passed over
+    const n = Math.floor(dist / (drag.em * 0.15));
+    for (let i = 1; i < n; i++) {
+      const j = segAt(drag.px + (e.clientX - drag.px) * i / n, drag.py + (e.clientY - drag.py) * i / n);
+      if (j != null && j !== drag.last && !drag.seen.has(j)) { drag.seen.add(j); drag.fast = true; drag.skipped = true; }
+    }
   }
   drag.px = e.clientX; drag.py = e.clientY; drag.pt = now;
   const k = segAt(e.clientX, e.clientY);
+  if (drag.skipped && drag.fast && !drag.swiping) { drag.swiping = true; clearTimeout(drag.timer); drag.pending = null; stop(); drag.seen.forEach(j => light(j, true)); }
+  drag.skipped = false;
   if (k == null || k === drag.last) return;
   if (drag.last != null && (now - drag.lastT < FAST_MS || drag.vel > V_FAST)) drag.fast = true;
   clearTimeout(drag.timer); drag.pending = null;
@@ -578,8 +587,9 @@ wordBox.addEventListener('pointerdown', e => {
   onPoint(e);
 });
 wordBox.addEventListener('pointermove', onPoint);
-function endPoint() {
+function endPoint(e) {
   if (!drag) return;
+  if (e && e.clientX != null) onPoint(e);              // where the finger / mouse was lifted counts too
   const d = drag; drag = null;
   clearTimeout(d.timer);
   const groups = entry.segs.filter(s => s.clips.length).length;
