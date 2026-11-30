@@ -1,5 +1,7 @@
 import subprocess, numpy as np, soundfile as sf, os, tempfile
-SRC='/home/claude/ext/learn-letters/audio'; OUT='/home/claude/phonics/audio/phonemes'; SR=24000
+# python3 tools/import_phonemes.py <path to learn-letters/audio>  -> audio/phonemes/*.mp3
+import sys
+SRC=sys.argv[1]; OUT=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'audio','phonemes'); SR=24000
 def load(name):
     t=tempfile.mktemp(suffix='.wav')
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',f'{SRC}/{name}.mp3','-ac','1','-ar',str(SR),t],check=True)
