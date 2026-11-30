@@ -84,7 +84,7 @@ for (const [title, items] of G) {
       unlock(); stopAll();
       const my = run; litEl = d; d.classList.add('lit');
       try {
-        const pb = await load(`audio/phonemes/${id}.mp3?v=13`);
+        const pb = await load(`audio/phonemes/${id}.mp3?v=15`);
         if (my !== run) return; await play(pb);
         if (my !== run) return; await new Promise(r => setTimeout(r, 450));
         if (my !== run) return;
