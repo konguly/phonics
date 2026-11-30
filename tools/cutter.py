@@ -113,3 +113,35 @@ def word_audio(ph, speed=0.9):
         end = min(len(rms), speech_end(rms) + 6)
     # a gentle release, so the word does not sound cut off (a stop keeps its burst, so a shorter fade)
     return fade(a[start * H:end * H], 0.004, 0.035 if last_unit(ph) in STOPS else 0.07)
+
+
+def word_audio_natural(ph, speed=0.9):
+    """Like word_audio, but the word is the end of the utterance, so it ends with its own natural release
+    and decay (no throw-away suffix). Only the onset artefact is removed (by the prefix); the end keeps
+    everything above -55 dB plus 60 ms, and fades only over the last 40 ms."""
+    fu = first_unit(ph)
+    if fu in HISS_START:
+        a, d, toks = synth('ə ' + ph, speed=speed)
+        pat, rms = classes(a)
+        v = runs(pat, '#', 5); v0 = v[0][0] if v else 0
+        # the word starts where the steady "ə" first breaks: the hiss, or the dip of a voiced fricative / closure
+        i = next((k for k in range(v0 + 5, len(pat)) if pat[k] in '+S.'), None)
+        start = max(0, i - 2) if i is not None else after_prefix_vowel(pat, rms, fu)
+    else:
+        a, d, toks = synth('ˈɪs ' + ph, speed=speed)
+        pat, rms = classes(a)
+        r = nearest_run(runs(pat, 'S', 3), token_end(d, 2))
+        s_end = r[1] if r else 0
+        if fu == 'h':
+            h_len = max(4, int(d[1 + 4] * 2.5))
+            start = max(r[0] if r else 0, s_end - h_len)
+        elif fu in STOPS:
+            start = s_end
+            for g0, g1 in runs(pat[s_end:s_end + 18], '.', 2):
+                start = s_end + max(g0, g1 - 4)
+                break
+        else:
+            start = s_end
+    idx = np.where(rms > -55)[0]
+    end = min(len(rms), (int(idx[-1]) + 1 if len(idx) else len(rms)) + 6)
+    return fade(a[start * H:end * H], 0.004, 0.04)

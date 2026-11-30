@@ -1,6 +1,7 @@
-# python3 tools/gen_words.py  -> audio/words/<word>.mp3 (Kokoro bf_emma, same voice as phoneme clips)
+# VOICE=bf_alice python3 tools/gen_words.py  -> audio/words/<word>.mp3
+# The word ends the utterance, so it keeps its natural ending; only the onset artefact is removed.
 import sys, os, subprocess, numpy as np, soundfile as sf, tempfile
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from cutter import word_audio
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from cutter import word_audio_natural as word_audio
 from gen_phonemes import norm
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.environ.get('WORDS_OUT', os.path.join(ROOT, 'audio', 'words')); os.makedirs(OUT, exist_ok=True)

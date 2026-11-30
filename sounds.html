@@ -50,7 +50,8 @@ function kokoroMode() {
 function voice() {
   if (!('speechSynthesis' in window)) return null;
   const rank = v => { const f = FEMALE_GB.findIndex(n => v.name.includes(n)); return (f >= 0 ? 0 : ROBOT_F.some(n => v.name.includes(n)) ? 100 : 200) + (/Enhanced|Premium/i.test(v.name + ' ' + v.voiceURI) ? 0 : 50) + (f >= 0 ? f : 40); };
-  const vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
+  const female = v => FEMALE_GB.some(n => v.name.includes(n)) || ROBOT_F.some(n => v.name.includes(n));   // never a male voice
+  const vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang) && female(v)).sort((a, b) => rank(a) - rank(b));
   let want = null; try { want = localStorage.getItem('wordVoice'); } catch {}
   return vs.find(v => v.voiceURI === want) || vs[0] || null;
 }

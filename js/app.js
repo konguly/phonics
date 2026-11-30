@@ -2,8 +2,8 @@ import { align } from './align.js?v=9';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '28'; // = version.txt; bump it on every deploy
-const VOICE = 'bf_isabella';
+const AV = window.APPV || '29'; // = version.txt; bump it on every deploy
+const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
@@ -126,16 +126,10 @@ function runsOf(pat, ch, min) { const out = []; const re = new RegExp(`${ch}{${m
 function cutWord(a, sr, fu, lu) {
   const H = Math.round(sr / 100), { pat, rms } = frameClasses(a, H);
   const voicedStart = (runsOf(pat, '#', 5)[0] || [0, 0])[0];
-  if (FRIC.has(fu)) {                       // after the throw-away "ə": first hiss or clear dip in level
-    let p = voicedStart;
-    for (let i = voicedStart; i < Math.min(rms.length, voicedStart + 15); i++) if (rms[i] > rms[p]) p = i;
+  if (FRIC.has(fu)) {                       // after the throw-away "ə": where its steady vowel first breaks
     let st = voicedStart;
-    for (let i = p + 1; i < rms.length; i++) if (pat[i] === 'S' || rms[i] < rms[p] - 8) {
-      let j = i;
-      if (['s', 'f', 'θ', 'ʃ'].includes(fu)) for (let k = i; k < Math.min(pat.length, i + 6); k++) if (pat[k] === 'S') { j = k; break; }
-      st = Math.max(0, j - 1); break;
-    }
-    return finishCut(a, sr, H, rms, st, suffixStart(pat, lu), lu);
+    for (let i = voicedStart + 5; i < pat.length; i++) if ('+S.'.includes(pat[i])) { st = Math.max(0, i - 2); break; }
+    return finishCut(a, sr, H, rms, st, -1, lu);
   }
   const sRuns = runsOf(pat, 'S', FRIC.has(fu) ? 2 : 4).filter(r => r[0] > voicedStart);
   let start = 0;
@@ -144,12 +138,13 @@ function cutWord(a, sr, fu, lu) {
     if (fu === 'h') start = Math.max(sRuns[0][0], sEnd - 6);
     else if (STOPS.has(fu)) { const g = runsOf(pat.slice(sEnd, sEnd + 18), '\\.', 2)[0]; if (g) start = sEnd + Math.max(g[0], g[1] - 4); }
   }
-  return finishCut(a, sr, H, rms, start, suffixStart(pat, lu), lu);
+  return finishCut(a, sr, H, rms, start, -1, lu);
 }
 function finishCut(a, sr, H, rms, start, end, lu) {
-  if (!(end > start + 5)) { end = rms.length; while (end > start && rms[end - 1] < -50) end--; end = Math.min(rms.length, end + 6); }
+  // the word ends the utterance: keep its natural release and decay (everything above -55 dB, plus 60 ms)
+  if (!(end > start + 5)) { end = rms.length; while (end > start && rms[end - 1] < -55) end--; end = Math.min(rms.length, end + 6); }
   const out = a.slice(start * H, end * H);
-  const fi = Math.round(sr * 0.004), fo = Math.round(sr * (STOPS.has(lu) ? 0.035 : 0.07));
+  const fi = Math.round(sr * 0.004), fo = Math.round(sr * 0.04);
   for (let i = 0; i < fi && i < out.length; i++) out[i] *= i / fi;
   for (let i = 0; i < fo && i < out.length; i++) out[out.length - 1 - i] *= i / fo;
   let peak = 0; for (const v of out) peak = Math.max(peak, Math.abs(v));
@@ -162,7 +157,7 @@ async function synthWord(phonemes) {
   setStatus('正在產生單字發音…');
   const fu = firstUnit(phonemes);
   const lu = lastUnit(phonemes);
-  const prefixed = (FRIC.has(fu) ? 'ə ' : 'ˈɪs ') + phonemes + suffixFor(phonemes);
+  const prefixed = (FRIC.has(fu) ? 'ə ' : 'ˈɪs ') + phonemes;
   const { input_ids } = tts.tokenizer(prefixed, { truncation: true });
   const raw = await tts.generate_from_ids(input_ids, { voice: VOICE, speed: SPEED });
   setStatus('');
@@ -352,15 +347,20 @@ const ROBOT_F = ['Shelley', 'Sandy', 'Flo', 'Grandma'], ROBOT_M = ['Rocko', 'Edd
 const has = (list, v) => list.some(n => v.name.includes(n));
 const MALE_GB = ['Daniel', 'Arthur', 'Oliver', 'Jamie', 'George', 'Ryan', 'Thomas', 'Alfie', 'Elliot', 'Ethan', 'Noah', 'Google UK English Male'];
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } }
+// Only female voices are offered (never a male voice, even if nothing extra was downloaded):
+// British female voices first; if a device has none, a female English voice of another accent.
+const OTHER_F = ['Moira', 'Karen', 'Tessa', 'Samantha', 'Catherine', 'Veena', 'Zira', 'Aria', 'Jenny', 'Ava', 'Allison', 'Victoria', 'Google US English'];
 function gbVoices() {
   if (!('speechSynthesis' in window)) return [];
+  const all = speechSynthesis.getVoices();
   const rank = v => {
     const f = FEMALE_GB.findIndex(n => v.name.includes(n));
     const quality = /Enhanced|Premium|Natural|Online|高品質|增強/i.test(v.name + ' ' + v.voiceURI) ? 0 : 1;
-    const tier = f >= 0 ? 0 : has(ROBOT_F, v) ? 1 : has(MALE_GB, v) ? 2 : has(ROBOT_M, v) ? 4 : 3;
-    return tier * 100 + quality * 50 + (f >= 0 ? f : 40);
+    return (f >= 0 ? 0 : 1) * 100 + quality * 50 + (f >= 0 ? f : 40);
   };
-  return speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
+  const gb = all.filter(v => /^en[-_]GB/i.test(v.lang) && (has(FEMALE_GB, v) || has(ROBOT_F, v))).sort((a, b) => rank(a) - rank(b));
+  if (gb.length) return gb;
+  return all.filter(v => /^en/i.test(v.lang) && has(OTHER_F, v));
 }
 function chosenVoice() {
   const vs = gbVoices(), want = store('wordVoice');
@@ -368,7 +368,7 @@ function chosenVoice() {
 }
 // no natural British female voice here (e.g. iPhone Safari, which does not hand Kate/Serena to web pages):
 // default to the recorded Kokoro voice
-const goodFemale = () => gbVoices().some(v => has(FEMALE_GB, v));
+const goodFemale = () => gbVoices().some(v => has(FEMALE_GB, v) && /^en[-_]GB/i.test(v.lang));
 const useKokoro = () => { const w = store('wordVoice'); return w === 'kokoro' || (!w && !goodFemale()); };
 async function getWordBuffer() {
   if (wordBuf) return wordBuf;
@@ -418,7 +418,7 @@ function fillVoiceMenu() {
   const vs = gbVoices(), want = store('wordVoice');
   sel.innerHTML = '';
   for (const v of vs) {
-    const tag = has(FEMALE_GB, v) ? '（女聲）' : has(ROBOT_F, v) ? '（女聲・機器音）' : has(MALE_GB, v) ? '（男聲）' : has(ROBOT_M, v) ? '（男聲・機器音）' : '';
+    const tag = has(ROBOT_F, v) ? '（女聲・機器音）' : /^en[-_]GB/i.test(v.lang) ? '（英國女聲）' : '（女聲・非英國腔）';
     const o = new Option(v.name + tag, v.voiceURI);
     sel.append(o);
   }
