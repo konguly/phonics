@@ -2,7 +2,7 @@ import { align } from './align.js?v=8';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '25'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '26'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_isabella';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -347,14 +347,18 @@ const SPEECH = { speech: true };
 // The whole word is spoken by the device's own British female voice (chosen in Settings, remembered).
 // 'kokoro' = the pre-recorded / in-browser AI voice, kept as an option.
 const FEMALE_GB = ['Serena', 'Kate', 'Stephanie', 'Martha', 'Sonia', 'Libby', 'Maisie', 'Abbi', 'Bella', 'Hollie', 'Olivia', 'Mia', 'Hazel', 'Susan', 'Google UK English Female', 'Fiona'];
+// iPhone Safari offers only these novelty voices besides Daniel; usable but robotic
+const ROBOT_F = ['Shelley', 'Sandy', 'Flo', 'Grandma'], ROBOT_M = ['Rocko', 'Eddy', 'Reed', 'Grandpa'];
+const has = (list, v) => list.some(n => v.name.includes(n));
 const MALE_GB = ['Daniel', 'Arthur', 'Oliver', 'Jamie', 'George', 'Ryan', 'Thomas', 'Alfie', 'Elliot', 'Ethan', 'Noah', 'Google UK English Male'];
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } }
 function gbVoices() {
   if (!('speechSynthesis' in window)) return [];
   const rank = v => {
-    const f = FEMALE_GB.findIndex(n => v.name.includes(n)), m = MALE_GB.some(n => v.name.includes(n));
+    const f = FEMALE_GB.findIndex(n => v.name.includes(n));
     const quality = /Enhanced|Premium|Natural|Online|高品質|增強/i.test(v.name + ' ' + v.voiceURI) ? 0 : 1;
-    return (f >= 0 ? 0 : m ? 2 : 1) * 100 + quality * 50 + (f >= 0 ? f : 40);
+    const tier = f >= 0 ? 0 : has(ROBOT_F, v) ? 1 : has(MALE_GB, v) ? 2 : has(ROBOT_M, v) ? 4 : 3;
+    return tier * 100 + quality * 50 + (f >= 0 ? f : 40);
   };
   return speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
 }
@@ -362,7 +366,10 @@ function chosenVoice() {
   const vs = gbVoices(), want = store('wordVoice');
   return vs.find(v => v.voiceURI === want) || vs[0] || null;
 }
-const useKokoro = () => store('wordVoice') === 'kokoro';
+// no natural British female voice here (e.g. iPhone Safari, which does not hand Kate/Serena to web pages):
+// default to the recorded Kokoro voice
+const goodFemale = () => gbVoices().some(v => has(FEMALE_GB, v));
+const useKokoro = () => { const w = store('wordVoice'); return w === 'kokoro' || (!w && !goodFemale()); };
 async function getWordBuffer() {
   if (wordBuf) return wordBuf;
   // no British voice on this device: use the recording where there is one, rather than an American voice
@@ -411,14 +418,15 @@ function fillVoiceMenu() {
   const vs = gbVoices(), want = store('wordVoice');
   sel.innerHTML = '';
   for (const v of vs) {
-    const female = FEMALE_GB.some(n => v.name.includes(n)), male = MALE_GB.some(n => v.name.includes(n));
-    const o = new Option(`${v.name}${female ? '（女聲）' : male ? '（男聲）' : ''}`, v.voiceURI);
+    const tag = has(FEMALE_GB, v) ? '（女聲）' : has(ROBOT_F, v) ? '（女聲・機器音）' : has(MALE_GB, v) ? '（男聲）' : has(ROBOT_M, v) ? '（男聲・機器音）' : '';
+    const o = new Option(v.name + tag, v.voiceURI);
     sel.append(o);
   }
-  sel.append(new Option('AI 語音 Kokoro（常用字預錄）', 'kokoro'));
-  const cur = want === 'kokoro' ? 'kokoro' : (chosenVoice()?.voiceURI || 'kokoro');
+  sel.append(new Option('AI 英國女聲 Kokoro（常用字預錄）', 'kokoro'));
+  const cur = useKokoro() ? 'kokoro' : (chosenVoice()?.voiceURI || 'kokoro');
   sel.value = cur;
-  if (vs.length) showVoice(chosenVoice());
+  if (useKokoro()) $('#voiceNote').textContent = '常用字用錄好的英國女聲；字庫外的字改用：' + (chosenVoice()?.name || '系統預設聲音');
+  else if (vs.length) showVoice(chosenVoice());
   else $('#voiceNote').textContent = '這個裝置沒有英國腔語音，請在系統設定中下載（iPhone：設定 → 輔助使用 → 語音內容 → 聲音 → 英文）。';
 }
 if ('speechSynthesis' in window) { fillVoiceMenu(); speechSynthesis.addEventListener?.('voiceschanged', fillVoiceMenu); }

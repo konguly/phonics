@@ -40,9 +40,16 @@ function outNode(c) {
 const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; s.start(); setTimeout(f, b.duration * 1000 + 400); });
 // key words: the same British female voice of this device that the word page uses (Settings there)
 const FEMALE_GB = ['Serena','Kate','Stephanie','Martha','Sonia','Libby','Maisie','Abbi','Bella','Hollie','Olivia','Mia','Hazel','Susan','Google UK English Female','Fiona'];
+const ROBOT_F = ['Shelley','Sandy','Flo','Grandma'];
+function kokoroMode() {
+  let want = null; try { want = localStorage.getItem('wordVoice'); } catch {}
+  if (want === 'kokoro') return true;
+  if (want || !('speechSynthesis' in window)) return false;
+  return !speechSynthesis.getVoices().some(v => /^en[-_]GB/i.test(v.lang) && FEMALE_GB.some(n => v.name.includes(n)));
+}
 function voice() {
   if (!('speechSynthesis' in window)) return null;
-  const rank = v => { const f = FEMALE_GB.findIndex(n => v.name.includes(n)); return (f >= 0 ? 0 : 100) + (/Enhanced|Premium/i.test(v.name + ' ' + v.voiceURI) ? 0 : 50) + (f >= 0 ? f : 40); };
+  const rank = v => { const f = FEMALE_GB.findIndex(n => v.name.includes(n)); return (f >= 0 ? 0 : ROBOT_F.some(n => v.name.includes(n)) ? 100 : 200) + (/Enhanced|Premium/i.test(v.name + ' ' + v.voiceURI) ? 0 : 50) + (f >= 0 ? f : 40); };
   const vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
   let want = null; try { want = localStorage.getItem('wordVoice'); } catch {}
   return vs.find(v => v.voiceURI === want) || vs[0] || null;
@@ -75,7 +82,9 @@ for (const [title, items] of G) {
         const pb = await load(`audio/phonemes/${id}.mp3?v=13`);
         if (my !== run) return; await play(pb);
         if (my !== run) return; await new Promise(r => setTimeout(r, 450));
-        if (my !== run) return; await say(kw);
+        if (my !== run) return;
+        if (kokoroMode() && !kw.includes('-')) await play(await load(`audio/words/${kw}.mp3?v=14`));
+        else await say(kw);
       } catch {}
       if (my === run) { d.classList.remove('lit'); litEl = null; }
     };
