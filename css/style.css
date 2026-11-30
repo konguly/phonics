@@ -74,3 +74,4 @@ footer { max-width: 920px; margin: 0 auto; padding: 20px; font-size: .8rem; colo
 h2.sec { font-size: 1.05rem; margin: 26px 0 10px; }
 .chunk .l { border-radius: .08em; transition: background .12s, text-shadow .12s; }
 .chunk .l.lit { background: var(--glow-soft); text-shadow: 0 0 .18em rgba(255, 196, 0, .65); }
+.word { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

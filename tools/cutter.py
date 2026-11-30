@@ -86,7 +86,7 @@ def suffix_start(pat, ph):
     # a final stop releases into that /s/: keep 30 ms of it (faded out) so the burst survives
     return r[-1][0] + (3 if last_unit(ph) in STOPS else 0)
 
-def word_audio(ph, speed=0.9):
+def word_audio(ph, speed=0.75):
     """ph = Kokoro phoneme string of one word. Returns float32 audio without the onset artefact."""
     fu = first_unit(ph)
     if fu in HISS_START:
@@ -111,4 +111,5 @@ def word_audio(ph, speed=0.9):
     end = suffix_start(pat, ph)
     if end <= start + 8:                       # suffix not found where expected: fall back to the energy
         end = min(len(rms), speech_end(rms) + 6)
-    return fade(a[start * H:end * H], 0.004, 0.025)
+    # a gentle release, so the word does not sound cut off (a stop keeps its burst, so a shorter fade)
+    return fade(a[start * H:end * H], 0.004, 0.035 if last_unit(ph) in STOPS else 0.07)

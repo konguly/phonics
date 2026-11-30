@@ -2,9 +2,9 @@ import { align } from './align.js?v=4';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = '8'; // bump when audio files are regenerated
+const AV = '9'; // bump when audio files are regenerated
 const VOICE = 'bf_isabella';
-const SPEED = 0.9;
+const SPEED = 0.75;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
 let DICT = null;
@@ -117,7 +117,7 @@ function cutWord(a, sr, fu, lu) {
       if (['s', 'f', 'θ', 'ʃ'].includes(fu)) for (let k = i; k < Math.min(pat.length, i + 6); k++) if (pat[k] === 'S') { j = k; break; }
       st = Math.max(0, j - 1); break;
     }
-    return finishCut(a, sr, H, rms, st, suffixStart(pat, lu));
+    return finishCut(a, sr, H, rms, st, suffixStart(pat, lu), lu);
   }
   const sRuns = runsOf(pat, 'S', FRIC.has(fu) ? 2 : 4).filter(r => r[0] > voicedStart);
   let start = 0;
@@ -126,12 +126,12 @@ function cutWord(a, sr, fu, lu) {
     if (fu === 'h') start = Math.max(sRuns[0][0], sEnd - 6);
     else if (STOPS.has(fu)) { const g = runsOf(pat.slice(sEnd, sEnd + 18), '\\.', 2)[0]; if (g) start = sEnd + Math.max(g[0], g[1] - 4); }
   }
-  return finishCut(a, sr, H, rms, start, suffixStart(pat, lu));
+  return finishCut(a, sr, H, rms, start, suffixStart(pat, lu), lu);
 }
-function finishCut(a, sr, H, rms, start, end) {
+function finishCut(a, sr, H, rms, start, end, lu) {
   if (!(end > start + 5)) { end = rms.length; while (end > start && rms[end - 1] < -50) end--; end = Math.min(rms.length, end + 6); }
   const out = a.slice(start * H, end * H);
-  const fi = Math.round(sr * 0.004), fo = Math.round(sr * 0.025);
+  const fi = Math.round(sr * 0.004), fo = Math.round(sr * (STOPS.has(lu) ? 0.035 : 0.07));
   for (let i = 0; i < fi && i < out.length; i++) out[i] *= i / fi;
   for (let i = 0; i < fo && i < out.length; i++) out[out.length - 1 - i] *= i / fo;
   let peak = 0; for (const v of out) peak = Math.max(peak, Math.abs(v));
@@ -223,12 +223,12 @@ function render() {
     const s = entry.segs[ch.k];
     const el = document.createElement('span');
     el.className = 'chunk' + (ch.split ? ' split' : '') + (s && !s.clips.length ? ' silent' : '');
+    el.dataset.seg = ch.k;
     el.innerHTML = '<span class="letters"></span><span class="bar"></span><span class="lab"></span>';
     const L = el.querySelector('.letters');
     for (let i = ch.start; i < ch.end; i++) { const sp = document.createElement('span'); sp.className = 'l'; sp.textContent = w[i]; L.append(sp); letterEl[i] = sp; }
     if (s) {
       if (!ch.split || ch.start === s.start) el.querySelector('.lab').textContent = s.split != null ? `${s.text} ${s.label}` : s.label;
-      el.addEventListener('click', () => playSegment(ch.k));
       segEls[ch.k].push(el);
     }
     box.append(el);
@@ -357,12 +357,63 @@ async function playWordOnly() {
 }
 
 // ---------------- UI wiring ----------------
-$('#search').addEventListener('submit', e => { e.preventDefault(); unlockAudio(); lookup($('#q').value); $('#q').blur(); });
+$('#search').addEventListener('submit', e => {
+  e.preventDefault(); unlockAudio(); lookup($('#q').value);
+  $('#q').select();                       // stay in the box: typing the next word replaces this one
+});
 $('#play').addEventListener('click', playAll);
 $('#playWord').addEventListener('click', playWordOnly);
 $('#gap').addEventListener('input', e => { $('#gapv').textContent = (e.target.value / 1000).toFixed(2) + ' 秒'; });
 $('#showLabels').addEventListener('change', e => $('#word').classList.toggle('hide-labels', !e.target.checked));
-document.addEventListener('keydown', e => { if (e.key === ' ' && document.activeElement !== $('#q') && entry) { e.preventDefault(); playAll(); } });
+document.addEventListener('keydown', e => {
+  const q = $('#q'), inBox = document.activeElement === q;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  // space plays the word (in the box too, while it still holds the word just looked up)
+  if (e.key === ' ' && entry && (!inBox || q.value.trim().toLowerCase() === entry.word)) { e.preventDefault(); playAll(); return; }
+  if (inBox) return;
+  if (/^[a-zA-Z]$/.test(e.key)) {          // typing anywhere starts a new word in the box
+    e.preventDefault(); q.value = e.key; q.focus(); q.setSelectionRange(1, 1);
+  } else if (e.key === 'Backspace' || e.key === 'Enter') { q.focus(); q.select(); if (e.key === 'Backspace') e.preventDefault(); }
+});
+
+// ---------------- pointing with a finger ----------------
+// touch / press on a letter group plays its sound; sliding slowly plays each group in turn;
+// a quick swipe across the word plays the whole word when the finger lifts.
+const FAST_MS = 130;
+let drag = null;
+function segAt(x, y) {
+  const el = document.elementFromPoint(x, y)?.closest?.('.chunk');
+  if (!el || !$('#word').contains(el)) return null;
+  const k = +el.dataset.seg; return k >= 0 ? k : null;
+}
+function onPoint(e) {
+  if (!drag || !entry) return;
+  const k = segAt(e.clientX, e.clientY);
+  if (k == null || k === drag.last) return;
+  const now = performance.now();
+  if (drag.last != null && now - drag.lastT < FAST_MS) drag.fast = true;
+  drag.last = k; drag.lastT = now; drag.seen.add(k);
+  if (drag.fast) { stop(); lightAll(false); light(k, true); }   // just follow the finger
+  else playSegment(k);
+}
+const wordBox = $('#word');
+wordBox.addEventListener('pointerdown', e => {
+  if (!entry) return;
+  unlockAudio();
+  drag = { last: null, lastT: 0, fast: false, seen: new Set() };
+  try { wordBox.setPointerCapture(e.pointerId); } catch {}
+  onPoint(e);
+});
+wordBox.addEventListener('pointermove', onPoint);
+function endPoint() {
+  if (!drag) return;
+  const d = drag; drag = null;
+  const groups = entry.segs.filter(s => s.clips.length).length;
+  if (d.fast && d.seen.size >= Math.max(2, Math.ceil(groups * 0.5))) playWordOnly();
+  else if (d.fast) lightAll(false);
+}
+wordBox.addEventListener('pointerup', endPoint);
+wordBox.addEventListener('pointercancel', endPoint);
 
 window.addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (h && h !== entry?.word) { $('#q').value = h; lookup(h); } });
 const initial = decodeURIComponent(location.hash.slice(1));

@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from cutter impo
 from gen_phonemes import norm
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.environ.get('WORDS_OUT', os.path.join(ROOT, 'audio', 'words')); os.makedirs(OUT, exist_ok=True)
-SPEED = 0.9; HOP = 600; SR = 24000
+SPEED = 0.75; HOP = 600; SR = 24000
 rows = [l.split('\t') for l in open(os.path.join(ROOT, 'tools', 'words_ph.tsv'), encoding='utf8').read().splitlines() if l]
 tmp = tempfile.mkdtemp()
 part = int(os.environ.get('PART', '0')); parts = int(os.environ.get('PARTS', '1'))
