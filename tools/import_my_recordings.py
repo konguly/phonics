@@ -5,7 +5,7 @@ SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'audio', 'phonemes')
 SR = 24000
 MAP = {  # file -> clip id used by the site
- 'a':'a', 'air_01':'air', 'ar_01':'ar', 'b_01':'b', 'ch_01':'ch', 'chuh':'chu', 'd':'d', 'e':'e', 'ee_01':'ee',
+ 'a':'a', 'ai_01':'ai', 'o':'o', 'air_01':'air', 'ar_01':'ar', 'b_01':'b', 'ch_01':'ch', 'chuh':'chu', 'd':'d', 'e':'e', 'ee_01':'ee',
  'eer_01':'eer', 'er_01':'ur', 'f_01':'f', 'g-1':'g', 'gz':'gz', 'h':'h', 'i':'i', 'igh_01':'igh', 'j_01':'j',
  'k':'k', 'ks_01':'ks', 'kw_01':'kw', 'l_01':'l', 'long-oo_01':'oo_l', 'm':'m', 'n':'n', 'ng_01':'ng', 'ngk':'ngk',
  'oa_01':'oa', 'oi_01':'oi', 'or_01':'or', 'ou_01':'ow', 'p':'p', 'r':'r', 's':'s', 'sh_01':'sh',
