@@ -257,12 +257,15 @@ function render() {
 // top of the visible glyph (not of the font box), measured with the same font
 const _cv = document.createElement('canvas').getContext('2d');
 function glyphTop(span) {
-  const cs = getComputedStyle(span), r = span.getBoundingClientRect();
-  _cv.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  // the baseline, measured exactly with a zero-size probe placed on it
+  const probe = document.createElement('span');
+  probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+  span.append(probe);
+  const baseline = probe.getBoundingClientRect().top;
+  probe.remove();
+  const cs = getComputedStyle(span);
+  _cv.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   const m = _cv.measureText(span.textContent || 'x');
-  const fontAsc = m.fontBoundingBoxAscent ?? parseFloat(cs.fontSize) * 0.9;
-  const fontDesc = m.fontBoundingBoxDescent ?? parseFloat(cs.fontSize) * 0.25;
-  const baseline = r.top + (r.height - (fontAsc + fontDesc)) / 2 + fontAsc;   // line-height may differ from the font box
   return baseline - (m.actualBoundingBoxAscent ?? parseFloat(cs.fontSize) * 0.5);
 }
 function drawArcs(svg) {
@@ -290,6 +293,9 @@ function drawArcs(svg) {
   });
 }
 window.addEventListener('resize', () => { const svg = document.querySelector('svg.arcs'); if (svg && entry) drawArcs(svg); });
+// the arcs follow the letters' real shapes, so draw them again once the web font has loaded
+document.fonts?.ready.then(() => { const svg = document.querySelector('svg.arcs'); if (svg && entry) drawArcs(svg); });
+document.fonts?.addEventListener?.('loadingdone', () => { const svg = document.querySelector('svg.arcs'); if (svg && entry) drawArcs(svg); });
 
 function light(k, on) {
   (entry.segEls[k] || []).forEach(e => e.classList.toggle('lit', on));
