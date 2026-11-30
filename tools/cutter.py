@@ -86,7 +86,7 @@ def suffix_start(pat, ph):
     # a final stop releases into that /s/: keep 30 ms of it (faded out) so the burst survives
     return r[-1][0] + (3 if last_unit(ph) in STOPS else 0)
 
-def word_audio(ph, speed=0.75):
+def word_audio(ph, speed=0.9):
     """ph = Kokoro phoneme string of one word. Returns float32 audio without the onset artefact."""
     fu = first_unit(ph)
     if fu in HISS_START:

@@ -4,7 +4,7 @@ import { kokoroPhonemes } from './kphon.js?v=4';
 const $ = s => document.querySelector(s);
 const AV = '9'; // bump when audio files are regenerated
 const VOICE = 'bf_isabella';
-const SPEED = 0.75;
+const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
 let DICT = null;
