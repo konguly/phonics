@@ -71,9 +71,9 @@ const R = {
   o: 'ɒ|əʊ,1.5|ʌ,1.3|uː,1.5|ʊ,1.5|ə,1.2|ɪ,1.8|ɔː,1.6|w+ʌ,2', oa: 'əʊ', ow: 'əʊ|aʊ', oe: 'əʊ|uː,1.3', ough: 'əʊ|ɔː|aʊ|uː',
   oo: 'ʊ|uː|ʌ,1.6', ou: 'aʊ|uː,1.2|ʌ,1.2|əʊ,1.4|ʊ,1.4|ɒ,1.6|ə,1.2', oul: 'ʊ,1.2', oi: 'ɔɪ', oy: 'ɔɪ',
   u: 'ʌ|ʊ,1.2|j+uː,1.5|uː,1.5|ə,1.2|ɪ,2|ɛ,2|j+ʊ,1.5|j+ʊə,1.5|ʊə,1.5|j+ə,1.6|w,1.6', ue: 'uː|j+uː', ew: 'uː|j+uː', ui: 'uː,1.2|ɪ,1.4', eu: 'j+uː|uː,1.3|j+ʊə,1.2', one: 'w+ʌ+n,1.5|w+ɒ+n,1.5',
-  ar: 'ɑː|ɔː,1.2|ə,1.2', or: 'ɔː|ɜː,1.3|ə,1.2', ore: 'ɔː', oar: 'ɔː', oor: 'ɔː|ʊə', our: 'ɔː|ə,1.2|aʊ+ə,1.3|ʊə,1.4',
+  ar: 'ɑː|ɔː,1.2|ə,1.2', or: 'ɔː|ɜː,1.3|ə,1.2', ore: 'ɔː', oar: 'ɔː', oor: 'ɔː|ʊə', our: 'ɔː|ə,1.2|aʊ+ə,1.3|ʊə,1.4|ɜː,1.3', eau: 'əʊ|uː,1.4', et$: 'eɪ,1.4',
   aw: 'ɔː', au: 'ɔː|ɒ,1.4', augh: 'ɔː|ɑː,1.5', war: 'w', quar: 'k',
-  ur: 'ɜː|ə,1.3', ir: 'ɜː', er: 'ɜː|ə', ear: 'ɪ+ə|ɜː|eə', eer: 'ɪ+ə', ere: 'ɪ+ə|eə|ɜː,1.3', ier: 'ɪ+ə', eir: 'eə',
+  ur: 'ɜː|ə,1.3', ir: 'ɜː', er: 'ɜː|ə', ear: 'ɪ+ə|ɜː|eə|ɑː,1.3', eer: 'ɪ+ə', ere: 'ɪ+ə|eə|ɜː,1.3', ier: 'ɪ+ə', eir: 'eə',
   air: 'eə', are: 'eə', re: 'ə,1.2', ure: 'j+ʊə|ʊə|ə,1.2|j+ə,1.2', ire: 'aɪ+ə', oo_: 'x',
 };
 // "war"/"quar" are handled by normal rules (w + ar, qu + ar); drop helper keys
@@ -106,7 +106,7 @@ export const TRICKY = {
   could: 'c:k oul:ʊ d:d', would: 'w:w oul:ʊ d:d', should: 'sh:ʃ oul:ʊ d:d', you: 'y:j ou:uː', your: 'y:j our:ɔː',
   two: 't:t wo:uː', any: 'a:ɛ n:n y:i', many: 'm:m a:ɛ n:n y:i', friend: 'f:f r:ɹ ie:ɛ n:n d:d', people: 'p:p eo:iː p:p le:ə+l',
   does: 'd:d oe:ʌ s:z', eye: 'eye:aɪ', love: 'l:l o:ʌ ve:v', give: 'g:ɡ i:ɪ ve:v', live: 'l:l i:ɪ ve:v',
-  laugh: 'l:l augh:ɑː', because: 'b:b e:ɪ c:k au:ɒ se:z', water: 'w:w a:ɔː t:t er:ə', again: 'a:ə g:ɡ ai:ɛ n:n',
+  laugh: 'l:l augh:ɑː', vehicle: 'v:v e:iː hi:ə c:k le:ə+l', because: 'b:b e:ɪ c:k au:ɒ se:z', water: 'w:w a:ɔː t:t er:ə', again: 'a:ə g:ɡ ai:ɛ n:n',
 };
 
 // ---------- 5. DP alignment ----------
