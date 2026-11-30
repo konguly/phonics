@@ -20,7 +20,7 @@ MAP={'a':'a','ai':'ai','air':'air','ar':'ar','b':'b','k':'c','ch':'ch-chair','d'
  'h':'h','i':'i','igh':'igh','j':'j','l':'l','m':'m','n':'n','ng':'ng','o':'o','oa':'oa','oi':'oi','oo_s':'oo-book','oo_l':'oo-moon',
  'or':'or','ow':'ow-how','p':'p','r':'r','s':'s','sh':'sh','t':'t','dh':'th-that','th':'th-thing','u':'u','ur':'ur','oor':'ure',
  'v':'v','w':'w','y':'y','z':'z','zh':'zh'}
-COMP={'ks':['k','s'],'gz':['g','z'],'kw':['k','w'],'ngk':['ng','k'],'ul':['u','l'],'chu':['ch','u'],'yoo':['y','oo_l'],'yoor':['y','oor']}
+COMP={'ks':['k','s'],'gz':['g','z'],'kw':['k','w'],'ngk':['ng','k'],'ul':['u','l'],'chu':['ch','u']}
 clips={k:trim(load(v)) for k,v in MAP.items()}
 for k,parts in COMP.items(): clips[k]=np.concatenate([clips[p] for p in parts])
 pad=np.zeros(int(0.02*SR))
@@ -29,3 +29,24 @@ for k,x in clips.items():
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',t,'-ac','1','-b:a','48k',f'{OUT}/{k}.mp3'],check=True)
     print(f'{k}:{len(x)/SR*1000:.0f}ms', end='  ')
 print('\n', len(clips))
+
+# --- fixes: 'ure' already is /yoor/ (j + ʊə); the 'y' clip ends in a vowel ("ye") ---
+def fixes():
+    u = trim(load('ure'))
+    w = 240; n = len(u) // w
+    r = 20 * np.log10(np.sqrt((u[:n*w].reshape(n, w) ** 2).mean(1)) + 1e-9)
+    # the glide is the first burst; the dip after it is where the vowel starts
+    peak1 = int(np.argmax(r[:20])); k = peak1
+    while k < n - 1 and not (r[k] < r[peak1] - 8 and r[k+1] >= r[k]): k += 1
+    glide, vowel = u[:k*w], u[k*w:]
+    oo = clips['oo_l']; xf = int(0.03 * SR)
+    g = glide.copy(); o = oo.copy()
+    g[-xf:] *= np.linspace(1, 0, xf); o[:xf] *= np.linspace(0, 1, xf)
+    yoo = np.concatenate([g[:-xf], g[-xf:] + o[:xf], o[xf:]])
+    v = vowel.copy(); f = int(0.01 * SR); v[:f] *= np.linspace(0, 1, f)
+    return {'yoor': u, 'oor': v, 'yoo': yoo}, k * 10
+fx, cut_ms = fixes()
+for k, x in fx.items():
+    t = tempfile.mktemp(suffix='.wav'); sf.write(t, norm(np.concatenate([pad, x, pad])), SR)
+    subprocess.run(['ffmpeg','-loglevel','error','-y','-i',t,'-ac','1','-b:a','48k',f'{OUT}/{k}.mp3'], check=True)
+    print(f'fixed {k}: {len(x)/SR*1000:.0f} ms (glide/vowel split at {cut_ms} ms)')
