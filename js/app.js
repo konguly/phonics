@@ -392,15 +392,19 @@ function onPoint(e) {
   if (k == null || k === drag.last) return;
   const now = performance.now();
   if (drag.last != null && now - drag.lastT < FAST_MS) drag.fast = true;
+  clearTimeout(drag.timer); drag.pending = null;
   drag.last = k; drag.lastT = now; drag.seen.add(k);
-  if (drag.fast) { stop(); lightAll(false); light(k, true); }   // just follow the finger
-  else playSegment(k);
+  stop(); lightAll(false); light(k, true);          // the light follows the finger at once
+  if (drag.fast) return;                            // a swipe: no single sounds at all
+  // wait a moment before sounding it: if the finger is already on the next group, it is a swipe
+  drag.pending = k;
+  drag.timer = setTimeout(() => { if (drag && drag.pending === k && !drag.fast) { drag.pending = null; playSegment(k); } }, FAST_MS);
 }
 const wordBox = $('#word');
 wordBox.addEventListener('pointerdown', e => {
   if (!entry) return;
   unlockAudio();
-  drag = { last: null, lastT: 0, fast: false, seen: new Set() };
+  drag = { last: null, lastT: 0, fast: false, seen: new Set(), timer: 0, pending: null };
   try { wordBox.setPointerCapture(e.pointerId); } catch {}
   onPoint(e);
 });
@@ -408,9 +412,11 @@ wordBox.addEventListener('pointermove', onPoint);
 function endPoint() {
   if (!drag) return;
   const d = drag; drag = null;
+  clearTimeout(d.timer);
   const groups = entry.segs.filter(s => s.clips.length).length;
   if (d.fast && d.seen.size >= Math.max(2, Math.ceil(groups * 0.5))) playWordOnly();
   else if (d.fast) lightAll(false);
+  else if (d.pending != null) playSegment(d.pending);   // a quick tap: sound it now
 }
 wordBox.addEventListener('pointerup', endPoint);
 wordBox.addEventListener('pointercancel', endPoint);
