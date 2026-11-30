@@ -3,7 +3,7 @@ import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '34'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '35'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -497,10 +497,11 @@ async function playSegment(k) {
   } finally { if (my === runId) light(k, false); }
 }
 
-async function playWordOnly() {
+async function playWordOnly(keepLit) {
   unlockAudio();
   if (!entry) return;
   stop(); const my = ++runId; playing = true;
+  if (keepLit === true) lightAll(true);             // after a swipe: stay lit until the word has been said
   try { const b = await getWordBuffer(); lightAll(true); await playWord(b); await sleep(300); }
   catch (e) { console.error(e); setStatus('發音載入失敗，請再試一次。'); }
   finally { if (my === runId) { lightAll(false); playing = false; } }
@@ -545,8 +546,11 @@ function onPoint(e) {
   if (drag.last != null && now - drag.lastT < FAST_MS) drag.fast = true;
   clearTimeout(drag.timer); drag.pending = null;
   drag.last = k; drag.lastT = now; drag.seen.add(k);
+  if (drag.fast) {                                  // a swipe: no single sounds; the groups passed stay lit
+    if (!drag.swiping) { drag.swiping = true; stop(); drag.seen.forEach(j => light(j, true)); }
+    light(k, true); return;
+  }
   stop(); lightAll(false); light(k, true);          // the light follows the finger at once
-  if (drag.fast) return;                            // a swipe: no single sounds at all
   // wait a moment before sounding it: if the finger is already on the next group, it is a swipe
   drag.pending = k;
   drag.timer = setTimeout(() => { if (drag && drag.pending === k && !drag.fast) { drag.pending = null; playSegment(k); } }, FAST_MS);
@@ -565,7 +569,7 @@ function endPoint() {
   const d = drag; drag = null;
   clearTimeout(d.timer);
   const groups = entry.segs.filter(s => s.clips.length).length;
-  if (d.fast && d.seen.size >= Math.max(2, Math.ceil(groups * 0.5))) playWordOnly();
+  if (d.fast && d.seen.size >= Math.max(2, Math.ceil(groups * 0.5))) playWordOnly(true);
   else if (d.fast) lightAll(false);
   else if (d.pending != null) playSegment(d.pending);   // a quick tap: sound it now
 }
