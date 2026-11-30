@@ -1,4 +1,4 @@
-tools/node_modules/
+tools/node_modules
 tools/words_ph.tsv
 __pycache__/
 *.onnx
