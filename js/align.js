@@ -219,7 +219,8 @@ function soundFor(units) {
   if (units.length > 1 && units[units.length - 1] === 'ɹ' && SOUNDS[units.slice(0, -1).join('+')]) {
     const v = SOUNDS[units.slice(0, -1).join('+')]; return [[v[0], 'r'], v[1]];
   }
-  const combo = { 't+s': [['z'], '/z/'] }   // zz is taught as /z/ (buzz), also in pizza[units.join('+')];
+  // zz is taught as /z/ (buzz), also in pizza and paparazzi
+  const combo = { 't+s': [['z'], '/z/'] }[units.join('+')];
   if (combo) return combo;
   const whole = SOUNDS[units.join('+')];
   if (whole) return [[whole[0]], whole[1]];
