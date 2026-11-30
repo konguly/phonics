@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音素表 · Synthetic Phonics</title>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>音素表 <span>The 44 sounds</span></h1>
+  <nav><a href="index.html">查單字</a><a href="sounds.html" class="on">音素表</a></nav>
+</header>
+<main>
+  <p class="small">點卡片：先聽音素，再聽關鍵字。所有聲音都是同一個英國女聲（Kokoro bf_emma）。</p>
+  <div id="groups"></div>
+</main>
+<script type="module">
+const G = [
+ ['子音 Consonants', [['s','/s/','sun'],['t','/t/','teddy'],['p','/p/','pan'],['n','/n/','net'],['m','/m/','man'],['d','/d/','dog'],['g','/g/','gate'],['k','/k/','cat'],['r','/r/','rabbit'],['h','/h/','hat'],['b','/b/','bone'],['f','/f/','fish'],['l','/l/','lion'],['j','/j/','jug'],['v','/v/','van'],['w','/w/','web'],['y','/y/','yo-yo'],['z','/z/','zip'],['ch','/ch/','chick'],['sh','/sh/','ship'],['th','/th/ (unvoiced)','thumb'],['dh','/th/ (voiced)','this'],['ng','/ng/','ring'],['zh','/zh/','treasure']]],
+ ['短母音 Short vowels', [['a','/a/','apple'],['e','/e/','egg'],['i','/i/','insect'],['o','/o/','octopus'],['u','/u/','umbrella']]],
+ ['長母音與其他母音 Long & other vowels', [['ai','/ai/','aim'],['ee','/ee/','eel'],['igh','/igh/','knight'],['oa','/oa/','goat'],['oo_s','/oo/ (short)','cook'],['oo_l','/oo/ (long)','spoon'],['ar','/ar/','arm'],['or','/or/','fork'],['ur','/ur/','purse'],['ow','/ow/','owl'],['oi','/oi/','oil'],['eer','/eer/','deer'],['air','/air/','hair'],['yoo','/yoo/','rescue'],['yoor','/yoor/','pure']]],
+ ['組合音 Units', [['ks','/ks/','fox'],['gz','/gz/','exam'],['kw','/kw/','queen'],['ngk','/ngk/','ink'],['ul','/ul/','bottle'],['chu','/chu/','picture']]],
+];
+const ctx = new (window.AudioContext || window.webkitAudioContext)();
+const load = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b));
+const play = b => new Promise(r => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.onended = r; s.start(); });
+const root = document.getElementById('groups');
+for (const [title, items] of G) {
+  const h = document.createElement('h2'); h.className = 'sec'; h.textContent = title; root.append(h);
+  const g = document.createElement('div'); g.className = 'grid'; root.append(g);
+  for (const [id, label, kw] of items) {
+    const d = document.createElement('div'); d.className = 'snd';
+    d.innerHTML = `<b>${label.split(' ')[0]}</b><small>${label.includes(' ') ? label.split(' ')[1] + ' · ' : ''}${kw}</small>`;
+    d.onclick = async () => {
+      ctx.resume(); d.classList.add('lit');
+      try { await play(await load(`audio/phonemes/${id}.mp3`)); await new Promise(r => setTimeout(r, 450));
+            await play(await load(`audio/words/${kw.replace('-', '')}.mp3`)); } catch {}
+      d.classList.remove('lit');
+    };
+    g.append(d);
+  }
+}
+</script>
+</body>
+</html>

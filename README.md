@@ -1,0 +1,38 @@
+# 自然發音查詢 · Synthetic Phonics Lookup
+
+輸入英文單字，依英國 **Systematic Synthetic Phonics**（Letters and Sounds／Floppy's Phonics 的 alphabetic code）把單字拆成字母組合（grapheme），每組下方畫底線，並可逐音發聲：
+
+1. 每組字母依序發亮（黃色）並唸出音素，例如 **b → oo → k**
+2. 最後整個字一起發亮，唸出 **book**
+
+a‑e、e‑e、i‑e、o‑e、u‑e 這類分開的字母組合（split digraph）以上方弧線相連。音素與整字都由同一個英國女聲（Kokoro TTS `bf_emma`）發音。
+
+👉 網站：https://konguly.github.io/phonics/
+
+## 功能
+- 任意英文單字都能查。約 5,700 個常用字與 Floppy's Phonics 書中單字已預先產生音檔，其餘單字由瀏覽器即時產生同一個聲音（首次需下載約 90 MB 模型，之後存在瀏覽器快取）。
+- 點任一組字母可單獨聽該音素；可調整音素間隔、隱藏 /ai/ 等音素標示。
+- 「音素表」頁列出 44 個音素與關鍵字，可逐一試聽。
+- 網址可直接帶單字，例如 `…/phonics/#knight`。
+
+## 運作方式
+| 部分 | 做法 |
+|---|---|
+| 英式發音 | espeak-ng `en`（英式），與 Kokoro 使用相同的音標字串 |
+| 拆音 | `js/align.js`：以動態規劃把字母對齊音素，規則表依 SSP alphabetic code（含 split digraph、-le /ul/、x /ks/、qu /kw/、nk /ngk/、-ture /chu/、tricky words） |
+| 音素音檔 | 讓模型唸 Floppy 關鍵字（sun、teddy、goat…），利用模型內部的每音素時長精準切出該音素（`tools/gen_phonemes.py`） |
+| 整字音檔 | `tools/gen_words.py` 預先產生；其餘在瀏覽器用 kokoro-js 即時產生 |
+
+## 重新產生資料
+```bash
+cd tools && npm install
+node build_words.mjs wordlist.txt > ../data/words.json     # 拆音資料 + words_ph.tsv
+pip install kokoro-onnx onnx soundfile                      # 模型放 tools/models/
+python3 gen_words.py                                        # audio/words/*.mp3
+```
+
+## 授權與致謝
+- 語音模型：[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)（Apache-2.0）、[kokoro-js](https://www.npmjs.com/package/kokoro-js)
+- 音標：[phonemizer](https://www.npmjs.com/package/phonemizer)（espeak-ng）
+- 字型：Andika（SIL OFL）
+- 本工具為個人教學用途，參考 Floppy's Phonics Sounds and Letters 的教學方法自行實作，與 Oxford University Press 無關，未包含其文字或圖片。

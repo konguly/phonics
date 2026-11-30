@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自然發音查詢 · Synthetic Phonics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>自然發音查詢 <span>Synthetic Phonics</span></h1>
+  <nav><a href="index.html" class="on">查單字</a><a href="sounds.html">音素表</a></nav>
+</header>
+
+<main>
+  <form id="search" autocomplete="off">
+    <input id="q" type="text" inputmode="latin" autocapitalize="off" spellcheck="false" placeholder="輸入英文單字，例如 book" aria-label="英文單字">
+    <button type="submit">查詢</button>
+  </form>
+
+  <section id="card" hidden>
+    <div id="stage">
+      <div id="word" class="word" aria-live="polite"></div>
+    </div>
+    <div class="controls">
+      <button id="play" class="play" aria-label="播放發音">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>發音</span>
+      </button>
+      <button id="playWord" class="ghost" title="只唸整個字">只唸整字</button>
+    </div>
+    <div id="note" class="note"></div>
+    <details class="opts">
+      <summary>設定</summary>
+      <label>音素間隔 <input id="gap" type="range" min="150" max="1200" step="50" value="450"> <output id="gapv">0.45 秒</output></label>
+      <label><input id="showLabels" type="checkbox" checked> 顯示音素標示（如 /ai/）</label>
+    </details>
+  </section>
+
+  <p id="status" class="status"></p>
+
+  <section class="help" id="help">
+    <h2>怎麼用</h2>
+    <ol>
+      <li>輸入單字按「查詢」，系統依 Systematic Synthetic Phonics 規則把單字拆成字母組合（grapheme），每組下方畫底線。</li>
+      <li>按「發音」：每組字母依序發亮並唸出音素，最後整個字一起發亮並唸出單字。</li>
+      <li>a‑e、i‑e、o‑e 這類分開的字母組合（split digraph）用上方弧線連起來。</li>
+      <li>點任一組字母，可單獨聽該音素。</li>
+    </ol>
+    <p class="small">常用字約 5,700 個已預先錄好，其餘單字由瀏覽器即時產生同一個聲音（第一次需下載約 90 MB 語音模型，之後會存在瀏覽器裡）。</p>
+  </section>
+</main>
+
+<footer>
+  發音規則參考英國 Systematic Synthetic Phonics（Letters and Sounds / Floppy's Phonics 的 alphabetic code）。英式發音。語音：Kokoro TTS（bf_emma）。本工具為個人教學用途，與出版社無關。
+</footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
