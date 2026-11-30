@@ -22,9 +22,14 @@ const G = [
  ['長母音與其他母音 Long & other vowels', [['ai','/ai/','aim'],['ee','/ee/','eel'],['igh','/igh/','knight'],['oa','/oa/','goat'],['oo_s','/oo/ (short)','cook'],['oo_l','/oo/ (long)','spoon'],['ar','/ar/','arm'],['or','/or/','fork'],['ur','/ur/','purse'],['ow','/ow/','owl'],['oi','/oi/','oil'],['eer','/eer/','deer'],['air','/air/','hair'],['yoo','/yoo/','rescue'],['yoor','/yoor/','pure']]],
  ['組合音 Units', [['ks','/ks/','fox'],['gz','/gz/','exam'],['kw','/kw/','queen'],['ngk','/ngk/','ink'],['ul','/ul/','bottle'],['chu','/chu/','picture']]],
 ];
-const ctx = new (window.AudioContext || window.webkitAudioContext)();
-const load = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b));
-const play = b => new Promise(r => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.onended = r; s.start(); });
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+let ctx, current = null, run = 0, litEl = null;
+const AC = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+function unlock() { const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
+const cache = new Map();
+const load = u => { if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => AC().decodeAudioData(b, res, rej)))); return cache.get(u); };
+const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; s.start(); setTimeout(f, b.duration * 1000 + 400); });
+function stopAll() { run++; try { current?.stop(); } catch {} current = null; litEl?.classList.remove('lit'); litEl = null; }
 const root = document.getElementById('groups');
 for (const [title, items] of G) {
   const h = document.createElement('h2'); h.className = 'sec'; h.textContent = title; root.append(h);
@@ -33,10 +38,15 @@ for (const [title, items] of G) {
     const d = document.createElement('div'); d.className = 'snd';
     d.innerHTML = `<b>${label.split(' ')[0]}</b><small>${label.includes(' ') ? label.split(' ')[1] + ' · ' : ''}${kw}</small>`;
     d.onclick = async () => {
-      ctx.resume(); d.classList.add('lit');
-      try { await play(await load(`audio/phonemes/${id}.mp3`)); await new Promise(r => setTimeout(r, 450));
-            await play(await load(`audio/words/${kw.replace('-', '')}.mp3`)); } catch {}
-      d.classList.remove('lit');
+      unlock(); stopAll();
+      const my = run; litEl = d; d.classList.add('lit');
+      try {
+        const [pb, wb] = await Promise.all([load(`audio/phonemes/${id}.mp3`), load(`audio/words/${kw.replace('-', '')}.mp3`).catch(() => null)]);
+        if (my !== run) return; await play(pb);
+        if (my !== run) return; await new Promise(r => setTimeout(r, 450));
+        if (my !== run || !wb) return; await play(wb);
+      } catch {}
+      if (my === run) { d.classList.remove('lit'); litEl = null; }
     };
     g.append(d);
   }

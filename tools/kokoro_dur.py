@@ -6,7 +6,9 @@ import kokoro_onnx
 M = os.environ.get('KOKORO_MODELS', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models'))
 cfg=json.load(open(os.path.join(os.path.dirname(kokoro_onnx.__file__), 'config.json')))
 V=cfg['vocab']
-sess=ort.InferenceSession(os.path.join(M, 'kokoro-dur.onnx'))
+_so = ort.SessionOptions()
+if os.environ.get('ORT_THREADS'): _so.intra_op_num_threads = int(os.environ['ORT_THREADS']); _so.inter_op_num_threads = 1
+sess=ort.InferenceSession(os.path.join(M, 'kokoro-dur.onnx'), _so)
 voices=np.load(os.path.join(M, 'voices-v1.0.bin'))
 def synth(ph, voice='bf_emma', speed=1.0):
     toks=[V[c] for c in ph if c in V]

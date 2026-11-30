@@ -10,17 +10,25 @@ let DICT = null;
 const dictReady = fetch('data/words.json').then(r => r.json()).then(d => (DICT = d));
 
 // ---------------- audio ----------------
+// iOS: the AudioContext must be created/resumed synchronously inside a tap, and
+// Web Audio is silenced by the ring/silent switch unless the session is "playback".
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 let ctx;
 const bufCache = new Map();
 function audioCtx() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state === 'suspended') ctx.resume();
   return ctx;
+}
+function unlockAudio() {           // call at the very start of every tap handler
+  const c = audioCtx();
+  if (c.state !== 'running') c.resume();
+  const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+  s.buffer = b; s.connect(c.destination); s.start(0);
 }
 async function loadBuffer(url) {
   if (bufCache.has(url)) return bufCache.get(url);
   const p = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); })
-    .then(b => audioCtx().decodeAudioData(b));
+    .then(b => new Promise((res, rej) => audioCtx().decodeAudioData(b, res, rej)));
   bufCache.set(url, p);
   p.catch(() => bufCache.delete(url));
   return p;
@@ -30,9 +38,12 @@ let current = null; // currently playing source
 function playBuffer(buf) {
   return new Promise(res => {
     const c = audioCtx();
+    if (c.state !== 'running') c.resume();
     const src = c.createBufferSource();
     src.buffer = buf; src.connect(c.destination);
-    src.onended = res; current = src; src.start();
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    src.onended = fin; current = src; src.start();
+    setTimeout(fin, buf.duration * 1000 + 400);   // never hang if onended doesn't fire
   });
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -64,28 +75,61 @@ function getTTS() {
   }
   return ttsPromise;
 }
+// Kokoro adds a short "uh"/breath at the start of every utterance. We synthesize the word
+// after a throw-away prefix ("is …", or "a …" for words starting with s/f/th/sh) and cut the
+// word out right after the prefix, exactly like tools/cutter.py does for the pre-made files.
+const FRIC = new Set(['s', 'f', 'θ', 'ʃ']);
+const STOPS = new Set(['p', 'b', 't', 'd', 'k', 'ɡ', 'tʃ', 'dʒ']);
+function firstUnit(ph) { const s = ph.replace(/[ˈˌ]/g, ''); return ['tʃ', 'dʒ'].includes(s.slice(0, 2)) ? s.slice(0, 2) : s[0]; }
+function frameClasses(a, H) {
+  const n = Math.floor(a.length / H); let pat = ''; const rms = [];
+  for (let i = 0; i < n; i++) {
+    let e = 0, dd = 0;
+    for (let j = i * H; j < (i + 1) * H; j++) { e += a[j] * a[j]; if (j > i * H) { const x = a[j] - a[j - 1]; dd += x * x; } }
+    const r = 10 * Math.log10(e / H + 1e-18), hf = dd / (e + 1e-12);
+    rms.push(r);
+    pat += hf > 1.0 && r > -60 ? 'S' : r > -35 ? '#' : r > -55 ? '+' : '.';
+  }
+  return { pat, rms };
+}
+function runsOf(pat, ch, min) { const out = []; const re = new RegExp(`${ch}{${min},}`, 'g'); let m; while ((m = re.exec(pat))) out.push([m.index, m.index + m[0].length]); return out; }
+function cutWord(a, sr, fu) {
+  const H = Math.round(sr / 100), { pat, rms } = frameClasses(a, H);
+  const voicedStart = (runsOf(pat, '#', 5)[0] || [0, 0])[0];
+  const sRuns = runsOf(pat, 'S', FRIC.has(fu) ? 3 : 4).filter(r => r[0] > voicedStart);
+  let start = 0;
+  if (sRuns.length) {
+    if (FRIC.has(fu)) start = Math.max(0, sRuns[0][0] - 1);
+    else {
+      const sEnd = sRuns[0][1]; start = sEnd;
+      if (fu === 'h') start = Math.max(sRuns[0][0], sEnd - 6);
+      else if (STOPS.has(fu)) { const g = runsOf(pat.slice(sEnd, sEnd + 18), '\\.', 2)[0]; if (g) start = sEnd + g[1] - 2; }
+    }
+  }
+  let end = rms.length; while (end > start && rms[end - 1] < -50) end--;
+  end = Math.min(rms.length, end + 6);
+  const out = a.slice(start * H, end * H);
+  const fi = Math.round(sr * 0.004), fo = Math.round(sr * 0.03);
+  for (let i = 0; i < fi && i < out.length; i++) out[i] *= i / fi;
+  for (let i = 0; i < fo && i < out.length; i++) out[out.length - 1 - i] *= i / fo;
+  let peak = 0; for (const v of out) peak = Math.max(peak, Math.abs(v));
+  const g = peak > 0 ? Math.min(4, 0.89 / peak) : 1;
+  for (let i = 0; i < out.length; i++) out[i] *= g;
+  return out;
+}
 async function synthWord(phonemes) {
   const tts = await getTTS();
   setStatus('正在產生單字發音…');
-  const { input_ids } = tts.tokenizer(phonemes, { truncation: true });
+  const fu = firstUnit(phonemes);
+  const prefixed = (FRIC.has(fu) ? 'ə ' : 'ˈɪs ') + phonemes;
+  const { input_ids } = tts.tokenizer(prefixed, { truncation: true });
   const raw = await tts.generate_from_ids(input_ids, { voice: VOICE, speed: SPEED });
   setStatus('');
-  const data = trimSilence(raw.audio, raw.sampling_rate);
+  const data = cutWord(raw.audio, raw.sampling_rate, fu);
   const c = audioCtx();
   const buf = c.createBuffer(1, data.length, raw.sampling_rate);
   buf.copyToChannel(data, 0);
   return buf;
-}
-function trimSilence(a, sr) {
-  const thr = 0.01; let s = 0, e = a.length - 1;
-  while (s < a.length && Math.abs(a[s]) < thr) s++;
-  while (e > s && Math.abs(a[e]) < thr) e--;
-  s = Math.max(0, s - Math.round(sr * 0.04)); e = Math.min(a.length, e + Math.round(sr * 0.08));
-  const out = a.slice(s, e);
-  let peak = 0; for (const v of out) peak = Math.max(peak, Math.abs(v));
-  const g = peak > 0 ? Math.min(3, 0.9 / peak) : 1;
-  for (let i = 0; i < out.length; i++) out[i] *= g;
-  return out;
 }
 
 // ---------------- state & rendering ----------------
@@ -221,31 +265,37 @@ let runId = 0;
 function stop() {
   runId++;
   try { current?.stop(); } catch {}
+  current = null;
   if (entry?.segEls) lightAll(false);
   playing = false; $('#play').disabled = false;
 }
 
 async function playAll() {
+  unlockAudio();
   if (!entry) return;
   stop();
   const my = ++runId;
   playing = true; $('#play').disabled = true;
   const gap = +$('#gap').value;
   try {
-    const wordP = getWordBuffer(); // prepare in parallel (may download model)
+    const wordP = getWordBuffer().catch(e => { console.error(e); return null; }); // may download model
     const bufs = await Promise.all(entry.segs.map(s => Promise.all(s.clips.map(phonemeBuffer))));
-    const wb = await wordP;
     if (my !== runId) return;
     await sleep(150);
+    if (my !== runId) return;
     for (let k = 0; k < entry.segs.length; k++) {
       if (!bufs[k].length) continue; // silent letters
       light(k, true);
       for (const b of bufs[k]) { await playBuffer(b); if (my !== runId) return; }
       await sleep(Math.min(250, gap / 2));
+      if (my !== runId) return;
       light(k, false);
       await sleep(gap - Math.min(250, gap / 2));
       if (my !== runId) return;
     }
+    const wb = await wordP;
+    if (my !== runId) return;
+    if (!wb) { setStatus('整字發音產生失敗（此裝置可能無法執行語音模型），音素發音仍可使用。'); return; }
     lightAll(true);
     await playBuffer(wb);
     await sleep(500);
@@ -258,16 +308,22 @@ async function playAll() {
 }
 
 async function playSegment(k) {
-  if (playing) return;
+  unlockAudio();
   const s = entry.segs[k];
   if (!s.clips.length) return;
+  stop();
+  const my = ++runId;
   light(k, true);
-  for (const c of s.clips) await playBuffer(await phonemeBuffer(c));
-  await sleep(150); light(k, false);
+  try {
+    const bufs = await Promise.all(s.clips.map(phonemeBuffer));
+    for (const b of bufs) { if (my !== runId) return; await playBuffer(b); }
+    await sleep(150);
+  } finally { if (my === runId) light(k, false); }
 }
 
 async function playWordOnly() {
-  if (!entry || playing) return;
+  unlockAudio();
+  if (!entry) return;
   stop(); const my = ++runId; playing = true;
   try { const b = await getWordBuffer(); lightAll(true); await playBuffer(b); await sleep(300); }
   catch (e) { console.error(e); setStatus('發音載入失敗，請再試一次。'); }
@@ -275,7 +331,7 @@ async function playWordOnly() {
 }
 
 // ---------------- UI wiring ----------------
-$('#search').addEventListener('submit', e => { e.preventDefault(); audioCtx(); lookup($('#q').value); $('#q').blur(); });
+$('#search').addEventListener('submit', e => { e.preventDefault(); unlockAudio(); lookup($('#q').value); $('#q').blur(); });
 $('#play').addEventListener('click', playAll);
 $('#playWord').addEventListener('click', playWordOnly);
 $('#gap').addEventListener('input', e => { $('#gapv').textContent = (e.target.value / 1000).toFixed(2) + ' 秒'; });
