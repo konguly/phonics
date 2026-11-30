@@ -23,6 +23,10 @@ a‑e、e‑e、i‑e、o‑e、u‑e 這類分開的字母組合（split digrap
 | 音素音檔 | 本站作者親自錄製的音素（`tools/import_my_recordings.py`：裁掉前後空白、統一音量）；/yoor/ 暫用真人錄音的英式 44 音素（取自 [minormending/learn-letters](https://github.com/minormending/learn-letters/tree/main/audio)，該專案註明為 public-use phoneme set），裁掉靜音並統一音量；/kw/、/ul/、/chu/ 從整字聲音自然唸出的 queen、bottle、picture 中切出，保留口腔的連續動作（`tools/gen_coarticulated.py`）；/ks/、/gz/、/ngk/、/yoo/ 只取前一個音的核心（如 k 的爆破、ch 的摩擦、y 的滑音），再以交叉淡入接上後一個音，聽起來是一個音（`tools/join_phonemes.py`）；ure 本身即 /yoor/，/oor/ 取其母音段，/yoo/ 由 ure 的 y 滑音接 oo 而成（`tools/import_phonemes.py`） |
 | 整字音檔 | `tools/gen_words.py` 預先產生；其餘在瀏覽器用 kokoro-js 即時產生 |
 
+## 字庫
+- `data/words.json`：約 5,700 個常用字與 Floppy 書中單字，有預錄整字音檔。
+- `data/w/<前兩個字母>.json`：另外約 52,000 個字的拆法（`tools/build_shards.mjs`），整字在電腦上由瀏覽器即時產生，在手機上使用裝置內建的英式語音。
+
 ## 重新產生資料
 ```bash
 cd tools && npm install

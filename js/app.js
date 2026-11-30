@@ -2,7 +2,7 @@ import { align } from './align.js?v=4';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = '13'; // bump when audio files are regenerated
+const AV = '14'; // bump when audio files are regenerated
 const VOICE = 'bf_isabella';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -20,7 +20,12 @@ function audioCtx() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
   return ctx;
 }
+let speechUnlocked = false;
 function unlockAudio() {           // call at the very start of every tap handler
+  if (!speechUnlocked && 'speechSynthesis' in window) {
+    speechUnlocked = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); speechSynthesis.getVoices(); } catch {}
+  }
   const c = audioCtx();
   if (c.state !== 'running') c.resume();
   const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
@@ -175,6 +180,17 @@ function fromCompact(w, d) {
   };
 }
 
+// splits of ~52,000 more words (no recordings), in small files by their first two letters
+const shardCache = new Map();
+async function shardEntry(w) {
+  const key = w.slice(0, 2);
+  if (!shardCache.has(key)) shardCache.set(key, fetch(`data/w/${key}.json?v=${AV}`).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+  return (await shardCache.get(key))[w] || null;
+}
+function withTimeout(p, ms) {
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+}
+
 async function lookup(raw) {
   const w = raw.toLowerCase().trim().replace(/[’']/g, '').replace(/[^a-z]/g, '');
   if (!w) return;
@@ -182,12 +198,21 @@ async function lookup(raw) {
   setStatus('');
   await dictReady;
   wordBuf = null;
+  const shardHit = DICT[w] ? null : await shardEntry(w);
   if (DICT[w]) {
     entry = fromCompact(w, DICT[w]);
+  } else if (shardHit) {
+    entry = fromCompact(w, shardHit); entry.prerec = false;
   } else {
     setStatus('分析發音中…');
-    const phonemize = await getPhonemize();
-    const ph = await kokoroPhonemes(phonemize, w);
+    let ph;
+    try {
+      const phonemize = await withTimeout(getPhonemize(), 8000);
+      ph = await withTimeout(kokoroPhonemes(phonemize, w), 8000);
+    } catch (e) {
+      console.error(e);
+      setStatus('這個字不在字庫裡，而這個裝置無法即時分析，請換一個字試試。'); $('#card').hidden = true; return;
+    }
     const r = align(w, ph);
     setStatus('');
     if (!r) { setStatus('抱歉，這個字無法拆解，請確認拼字。'); $('#card').hidden = true; return; }
@@ -250,7 +275,7 @@ function render() {
   const note = [];
   if (entry.tricky) note.push('<span class="tag">Tricky word</span>常用但拼法特殊的字，需特別記住');
   if (!entry.confident) note.push('<span class="warn">⚠ 這個字的拆法可能不完全符合規則，僅供參考</span>');
-  if (!entry.prerec) note.push('此字的整字發音由瀏覽器即時產生');
+  if (!entry.prerec) note.push(IS_MOBILE ? '此字的整字發音使用裝置內建的英式語音' : '此字的整字發音由瀏覽器即時產生');
   $('#note').innerHTML = note.join('　');
 }
 
@@ -303,16 +328,45 @@ function light(k, on) {
 }
 function lightAll(on) { entry.segs.forEach((_, k) => light(k, on)); }
 
+// iPhone/iPad (and other phones) cannot run the 90 MB voice model: use the device's own British voice there
+const IS_MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const SPEECH = { speech: true };
 async function getWordBuffer() {
   if (wordBuf) return wordBuf;
-  wordBuf = entry.prerec ? await loadBuffer(`audio/words/${entry.word}.mp3?v=${AV}`) : await synthWord(entry.phonemes);
+  if (entry.prerec) wordBuf = await loadBuffer(`audio/words/${entry.word}.mp3?v=${AV}`);
+  else if (IS_MOBILE || !entry.phonemes) wordBuf = SPEECH;
+  else {
+    try { wordBuf = await withTimeout(synthWord(entry.phonemes), 120000); }
+    catch (e) { console.error(e); setStatus(''); wordBuf = SPEECH; }
+  }
   return wordBuf;
 }
+function britishVoice() {
+  const vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang));
+  const pref = ['Serena', 'Kate', 'Stephanie', 'Martha', 'Google UK English Female', 'Sonia', 'Libby', 'Hazel'];
+  for (const n of pref) { const v = vs.find(v => v.name.includes(n)); if (v) return v; }
+  return vs[0] || null;
+}
+function speakWord(word) {
+  return new Promise(res => {
+    if (!('speechSynthesis' in window)) return res();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(word);
+    u.lang = 'en-GB'; u.rate = 0.85;
+    const v = britishVoice(); if (v) u.voice = v;
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    u.onend = fin; u.onerror = fin;
+    speechSynthesis.speak(u);
+    setTimeout(fin, 4000);
+  });
+}
+function playWord(wb) { return wb === SPEECH ? speakWord(entry.word) : playBuffer(wb); }
 
 let runId = 0;
 function stop() {
   runId++;
   try { current?.stop(); } catch {}
+  try { if ('speechSynthesis' in window && speechSynthesis.speaking) speechSynthesis.cancel(); } catch {}
   current = null;
   if (entry?.segEls) lightAll(false);
   playing = false; $('#play').disabled = false;
@@ -345,7 +399,7 @@ async function playAll() {
     if (my !== runId) return;
     if (!wb) { setStatus('整字發音產生失敗（此裝置可能無法執行語音模型），音素發音仍可使用。'); return; }
     lightAll(true);
-    await playBuffer(wb);
+    await playWord(wb);
     await sleep(500);
     if (my === runId) lightAll(false);
   } catch (e) {
@@ -373,7 +427,7 @@ async function playWordOnly() {
   unlockAudio();
   if (!entry) return;
   stop(); const my = ++runId; playing = true;
-  try { const b = await getWordBuffer(); lightAll(true); await playBuffer(b); await sleep(300); }
+  try { const b = await getWordBuffer(); lightAll(true); await playWord(b); await sleep(300); }
   catch (e) { console.error(e); setStatus('發音載入失敗，請再試一次。'); }
   finally { if (my === runId) { lightAll(false); playing = false; } }
 }
