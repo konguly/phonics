@@ -153,6 +153,12 @@ def word_audio_natural(ph, speed=0.9):
         elif len(win) > 2:
             k = int(np.argmin(win))
             if k > 0 and win[k] < win[0] - 6: start += k
+        a_hf = lambda k: (np.diff(a[k * H:(k + 1) * H]) ** 2).sum() / ((a[k * H:(k + 1) * H] ** 2).sum() + 1e-12)
+        i = start
+        while i < len(rms) and rms[i] <= -45: i += 1
+        j = i
+        while j < i + 8 and j < len(rms) and a_hf(j) > 0.25: j += 1     # hissy frames before the voiced start
+        if i < j < i + 8: start = j
     idx = np.where(rms > -55)[0]
     end = min(len(rms), (int(idx[-1]) + 1 if len(idx) else len(rms)) + 6)
     return fade(a[start * H:end * H], 0.006, 0.04)
