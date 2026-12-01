@@ -24,7 +24,13 @@ try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } ca
 let ctx, current = null, run = 0, litEl = null;
 const AC = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
 import { unmuteIOS } from './js/unmute.js?v=1';
-function unlock() { unmuteIOS(); if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
+
+// iPhone: after the screen has been locked the old AudioContext can stay "interrupted" and play nothing.
+// Drop it when the page comes back (or when a tap finds it stuck); the next tap makes a fresh one.
+function resetAudio() { try { ctx?.close(); } catch {} ctx = null; cache.clear(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') resetAudio(); });
+window.addEventListener('pageshow', e => { if (e.persisted) resetAudio(); });
+function unlock() { unmuteIOS(); if (ctx && ctx.state === 'interrupted') resetAudio(); if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
 const cache = new Map();
 const load = u => { if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => AC().decodeAudioData(b, res, rej)))); return cache.get(u); };
 // iPhone turns page sound down for a few seconds after its speech voice is used: boost the phoneme then

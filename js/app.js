@@ -3,7 +3,7 @@ import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '53'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '54'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -21,6 +21,12 @@ function audioCtx() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
   return ctx;
 }
+
+// iPhone: after the screen has been locked the old AudioContext can stay "interrupted" and play nothing.
+// Drop it when the page comes back (or when a tap finds it stuck); the next tap makes a fresh one.
+function resetAudio() { try { ctx?.close(); } catch {} ctx = null; bufCache.clear(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') resetAudio(); });
+window.addEventListener('pageshow', e => { if (e.persisted) resetAudio(); });
 let speechUnlocked = false;
 function unlockAudio() {           // call at the very start of every tap handler
   unmuteIOS();
@@ -28,6 +34,7 @@ function unlockAudio() {           // call at the very start of every tap handle
     speechUnlocked = true;
     try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); speechSynthesis.getVoices(); } catch {}
   }
+  if (ctx && ctx.state === 'interrupted') resetAudio();
   const c = audioCtx();
   if (c.state !== 'running') c.resume();
   const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
