@@ -1,9 +1,10 @@
 import { align } from './align.js?v=14';
+import { BY_CLIP, BY_LABEL } from './levels.js?v=1';
 import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '56'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '57'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -282,6 +283,12 @@ function syllableStarts(chunks) {
   return starts;
 }
 
+// the Level (Floppy's Phonics stage colour) of a grapheme with its sound, as on the Alphabetic Code chart
+function levelOf(sg) {
+  const g = sg.split != null ? sg.text + '-e' : sg.text;
+  return BY_CLIP[g + '|' + sg.clips.join('+')] || BY_LABEL[g + '|' + sg.label] || '';
+}
+
 function render() {
   const w = entry.word;
   const box = $('#word');
@@ -317,7 +324,8 @@ function render() {
   for (const ch of chunks) {
     const s = entry.segs[ch.k];
     const el = document.createElement('span');
-    el.className = 'chunk' + (ch.split ? ' split' : '') + (s && !s.clips.length ? ' silent' : '') + (sylStarts.has(ch.start) ? ' syl' : '');
+    const lv = s ? levelOf(s) : '';
+    el.className = 'chunk' + (ch.split ? ' split' : '') + (s && !s.clips.length ? ' silent' : '') + (sylStarts.has(ch.start) ? ' syl' : '') + (lv ? ' lv-' + lv : '');
     el.dataset.seg = ch.k;
     el.innerHTML = '<span class="letters"></span><span class="bar"></span><span class="lab"></span>';
     const L = el.querySelector('.letters');
@@ -383,6 +391,7 @@ function drawArcs(svg) {
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     p.setAttribute('d', `M ${x1} ${endY} C ${x1} ${endY - h}, ${x2} ${endY - h}, ${x2} ${endY}`);
     p.setAttribute('stroke-width', Math.max(4, fs * 0.06));
+    const lv = levelOf(s); if (lv) p.classList.add('lv-' + lv);
     svg.append(p);
     entry.arcEls[k] = p;
   });
@@ -595,6 +604,9 @@ $('#playWord').addEventListener('click', playWordOnly);
 $('#gap').addEventListener('input', e => { $('#gapv').textContent = (e.target.value / 1000).toFixed(2) + ' 秒'; });
 $('#voice')?.addEventListener('change', e => { store('wordVoice', e.target.value); wordBuf = null; unlockAudio(); if (entry) playWordOnly(); });
 $('#showLabels').addEventListener('change', e => $('#word').classList.toggle('hide-labels', !e.target.checked));
+// Level colours (as on the phoneme chart): off by default, remembered
+{ const on = store('colorLv') === '1'; $('#colorLv').checked = on; $('#card').classList.toggle('color-lv', on); }
+$('#colorLv').addEventListener('change', e => { store('colorLv', e.target.checked ? '1' : '0'); $('#card').classList.toggle('color-lv', e.target.checked); });
 // syllable marks: off by default, remembered
 { const on = store('showSyl') === '1'; $('#showSyl').checked = on; $('#word').classList.toggle('show-syl', on); }
 $('#showSyl').addEventListener('change', e => { store('showSyl', e.target.checked ? '1' : '0'); $('#word').classList.toggle('show-syl', e.target.checked); if (entry) requestAnimationFrame(() => { const svg = document.querySelector('svg.arcs'); if (svg) drawArcs(svg); }); });

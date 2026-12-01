@@ -133,3 +133,9 @@ h2.sec[class*="st-"] { color: var(--st); border-left: 6px solid var(--st); paddi
 .ac-box small { font-size: .72rem; color: var(--muted); }
 .ac-box small em { font-style: normal; font-weight: 700; color: var(--lv); }
 .ac-box.lit, .ac-sound.lit { background: var(--glow-soft); box-shadow: 0 0 0 3px var(--glow); }
+
+/* lookup: graphemes in their Level colour (Settings) */
+.color-lv .chunk[class*="lv-"] .letters { color: var(--lv); }
+.color-lv .chunk[class*="lv-"] .bar { background: var(--lv); }
+.color-lv svg.arcs path[class*="lv-"]:not(.lit) { stroke: var(--lv); }
+.color-lv .chunk.lit .bar { background: var(--glow); }
