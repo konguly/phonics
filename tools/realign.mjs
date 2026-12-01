@@ -7,7 +7,6 @@ let changed = 0; const samples = [];
 for (const f of files) {
   const d = JSON.parse(fs.readFileSync(f)); let dirty = false;
   for (const [w, e] of Object.entries(d)) {
-    if (e.t) continue;
     const r = align(w, e.p); if (!r) continue;
     const s = r.segments.map(s => [s.text, s.label, s.clips, s.split, s.start]);
     const c = r.confident ? 1 : 0;
