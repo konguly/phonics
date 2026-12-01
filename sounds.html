@@ -9,20 +9,22 @@
 </head>
 <body>
 <header>
-  <h1>音素表 <span>The 44 sounds</span></h1>
+  <h1>音素表 <span>Sounds and Letters</span></h1>
   <nav><a href="index.html">查單字</a><a href="sounds.html" class="on">音素表</a></nav>
 </header>
 <main>
-  <p class="small">點卡片：先聽音素，再聽關鍵字。音素為本站作者親自錄製；關鍵字用和查單字頁相同的整字聲音（可在查單字頁的「設定」中更換）。</p>
+  <p class="small">依 Floppy's Phonics 教材的 Stage 1+ 到 Stage 5 分組並標色。點卡片：先聽音素，再聽關鍵字。音素為本站作者親自錄製；關鍵字用和查單字頁相同的整字聲音（可在查單字頁的「設定」中更換）。</p>
   <div id="groups"></div>
 </main>
 <script type="module">
+// Floppy's Phonics Sounds and Letters order and colours: [grapheme, clip, sound, keyword]
 const G = [
- ['子音 Consonants', [['s','/s/','sun'],['t','/t/','teddy'],['p','/p/','pan'],['n','/n/','net'],['m','/m/','man'],['d','/d/','dog'],['g','/g/','gate'],['k','/k/','cat'],['r','/r/','rabbit'],['h','/h/','hat'],['b','/b/','bone'],['f','/f/','fish'],['l','/l/','lion'],['j','/j/','jug'],['v','/v/','van'],['w','/w/','web'],['y','/y/','yo-yo'],['z','/z/','zip'],['ch','/ch/','chick'],['sh','/sh/','ship'],['th','/th/ (unvoiced)','thumb'],['dh','/th/ (voiced)','this'],['ng','/ng/','ring'],['zh','/zh/','treasure']]],
- ['短母音 Short vowels', [['a','/a/','apple'],['e','/e/','egg'],['i','/i/','insect'],['o','/o/','octopus'],['u','/u/','umbrella']]],
- ['長母音與其他母音 Long & other vowels', [['ai','/ai/','aim'],['ee','/ee/','eel'],['igh','/igh/','knight'],['oa','/oa/','goat'],['oo_s','/oo/ (short)','cook'],['oo_l','/oo/ (long)','spoon'],['ar','/ar/','arm'],['or','/or/','fork'],['ur','/ur/','purse'],['ow','/ow/','owl'],['oi','/oi/','oil'],['eer','/eer/','deer'],['air','/air/','hair'],['yoo','/yoo/','rescue'],['yoor','/yoor/','pure']]],
- ['弱讀音 Schwa', [['uh','/u/ (schwa)','builder']]],
- ['組合音 Units', [['ks','/ks/','fox'],['gz','/gz/','exam'],['kw','/kw/','queen'],['ngk','/ngk/','ink'],['ul','/ul/','bottle'],['chu','/chu/','picture']]],
+ ['Stage 1+ 紫色音', 'purple', [['s','s','/s/','sun'],['a','a','/a/','apple'],['t','t','/t/','teddy'],['p','p','/p/','pan'],['i','i','/i/','insect'],['n','n','/n/','net'],['m','m','/m/','man'],['d','d','/d/','dog'],['g','g','/g/','gate'],['o','o','/o/','octopus'],['c','k','/k/','cat'],['k','k','/k/','kit'],['ck','k','/k/','duck'],['e','e','/e/','egg'],['u','u','/u/','umbrella'],['r','r','/r/','rabbit'],['h','h','/h/','hat'],['b','b','/b/','bone'],['f','f','/f/','fish'],['ff','f','/f/','cliff'],['l','l','/l/','lion'],['ll','l','/l/','bell'],['le','ul','/ul/','bottle'],['ss','s','/s/','dress']]],
+ ['Stage 2 綠色音', 'green', [['j','j','/j/','jug'],['v','v','/v/','van'],['w','w','/w/','web'],['x','ks','/ks/','fox'],['y','y','/y/','yo-yo'],['z','z','/z/','zip'],['zz','z','/z/','buzz'],['qu','kw','/kw/','queen'],['ch','ch','/ch/','chick'],['sh','sh','/sh/','ship'],['th','th','/th/','thumb'],['th','dh','/th/ (voiced)','this'],['ng','ng','/ng/','ring'],['dge','j','/j/','badge'],['ve','v','/v/','give'],['wh','w','/w/','whale'],['cks','ks','/ks/','socks'],['tch','ch','/ch/','watch'],['nk','ngk','/ngk/','ink']]],
+ ['Stage 3 藍色音', 'blue', [['ai','ai','/ai/','aim'],['ee','ee','/ee/','eel'],['igh','igh','/igh/','knight'],['oa','oa','/oa/','goat'],['oo','oo_s','/oo/ (short)','cook'],['oo','oo_l','/oo/ (long)','spoon'],['ar','ar','/ar/','arm'],['or','or','/or/','fork'],['ur','ur','/ur/','purse'],['ow','ow','/ow/','owl'],['oi','oi','/oi/','oil'],['ear','eer','/eer/','ear'],['air','air','/air/','hair'],['ure','yoor','/yoor/','pure'],['er','uh','/u/ (schwa)','ladder']]],
+ ['Stage 4 紅色音', 'red', [['ay','ai','/ai/','day'],['ou','ow','/ow/','cloud'],['ie','igh','/igh/','pie'],['ea','ee','/ee/','sea'],['oy','oi','/oi/','boy'],['ir','ur','/ur/','bird'],['ue','oo_l','/oo/','blue'],['aw','or','/or/','saw'],['ph','f','/f/','phone'],['ew','yoo','/yoo/','new'],['oe','oa','/oa/','toe'],['au','or','/or/','autumn'],['ey','ee','/ee/','key'],['a-e','ai','/ai/','cake'],['e-e','ee','/ee/','these'],['i-e','igh','/igh/','kite'],['o-e','oa','/oa/','bone'],['u-e','yoo','/yoo/','tube']]],
+ ['Stage 5 黃色音：同一個字母組合的其他唸法', 'yellow', [['i','igh','/igh/','find'],['o','oa','/oa/','cold'],['c','s','/s/','city'],['g','j','/j/','giant'],['u','oo_s','/oo/ (short)','put'],['ow','oa','/oa/','snow'],['ie','ee','/ee/','field'],['ea','e','/e/','bread'],['er','ur','/ur/','her'],['a','ai','/ai/','baby'],['y','igh','/igh/','fly'],['ch','k','/k/','school'],['ch','sh','/sh/','chef'],['ou','oo_l','/oo/ (long)','soup'],['s','zh','/zh/','treasure']]],
+ ['其他組合音', 'grey', [['x','gz','/gz/','exam'],['ture','chu','/chu/','picture'],['a','uh','/u/ (schwa)','banana']]],
 ];
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 let ctx, current = null, run = 0, litEl = null;
@@ -76,12 +78,13 @@ async function say(text) {
 let spoke = false;
 function stopAll() { try { speechSynthesis.cancel(); } catch {} run++; try { current?.stop(); } catch {} current = null; litEl?.classList.remove('lit'); litEl = null; }
 const root = document.getElementById('groups');
-for (const [title, items] of G) {
-  const h = document.createElement('h2'); h.className = 'sec'; h.textContent = title; root.append(h);
-  const g = document.createElement('div'); g.className = 'grid'; root.append(g);
-  for (const [id, label, kw] of items) {
+for (const [title, colour, items] of G) {
+  const h = document.createElement('h2'); h.className = 'sec st-' + colour; h.textContent = title; root.append(h);
+  const g = document.createElement('div'); g.className = 'grid st-' + colour; root.append(g);
+  for (const [gr, id, label, kw] of items) {
     const d = document.createElement('div'); d.className = 'snd';
-    d.innerHTML = `<b>${label.split(' ')[0]}</b><small>${label.includes(' ') ? label.split(' ')[1] + ' · ' : ''}${kw}</small>`;
+    const note = label.includes(' ') ? label.slice(label.indexOf(' ') + 1).replace(/[()]/g, '') + ' · ' : '';
+    d.innerHTML = `<b>${gr}</b><i>${label.split(' ')[0]}</i><small>${note}${kw}</small>`;
     d.onclick = async () => {
       unlock(); stopAll();
       const my = run; litEl = d; d.classList.add('lit');

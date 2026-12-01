@@ -99,3 +99,11 @@ h2.sec { font-size: 1.05rem; margin: 26px 0 10px; }
   .snd { background: var(--card); box-shadow: 0 2px 10px rgba(0,0,0,.35); }
   .snd.lit { background: rgba(255, 207, 26, .22); }
 }
+
+/* phoneme chart: Floppy's Phonics stage colours */
+.st-purple { --st: #8e44ad; } .st-green { --st: #2e9a4f; } .st-blue { --st: #2f6fd0; }
+.st-red { --st: #d0392f; } .st-yellow { --st: #e3a500; } .st-grey { --st: #8a929c; }
+h2.sec[class*="st-"] { color: var(--st); border-left: 6px solid var(--st); padding-left: 10px; }
+.grid[class*="st-"] .snd { border-top: 6px solid var(--st); }
+.grid[class*="st-"] .snd b { color: var(--st); }
+.snd i { display: block; font-style: normal; font-family: "Andika", sans-serif; color: var(--ink); font-size: .95rem; }
