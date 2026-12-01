@@ -54,7 +54,7 @@
       <li>手指（或滑鼠按住）比到哪一組字母，就唸那個音素；快速滑過整個字，放開時唸出整字。</li>
       <li>查完後直接打下一個字即可，不用再點輸入框。</li>
     </ol>
-    <p class="small">約 58,000 個字已預先算好拆法。音素是本站錄製的真人發音；整字使用你裝置內建的英國腔女聲（可在「設定」中更換）。iPhone 可到「設定 → 輔助使用 → 語音內容 → 聲音 → 英文 → 英國」下載品質更好的聲音。</p>
+    <p class="small">約 224,000 個字已預先算好拆法，其中約 9,100 個常用字有預錄的英國女聲。音素是本站錄製的真人發音；整字聲音可在「設定」中更換。</p>
   </section>
 </main>
 
@@ -63,7 +63,7 @@
 </footer>
 <script>
 // index.html may be cached by the browser for ~10 minutes; version.txt never is, so new code loads at once
-fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '45').catch(() => '45').then(v => {
+fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '46').catch(() => '46').then(v => {
   window.APPV = v.trim(); const s = document.createElement('script'); s.type = 'module'; s.src = 'js/app.js?v=' + window.APPV; document.body.append(s);
 });
 </script>

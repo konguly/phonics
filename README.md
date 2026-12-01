@@ -27,7 +27,7 @@ a‑e、e‑e、i‑e、o‑e、u‑e 這類分開的字母組合（split digrap
 
 ## 字庫
 - `data/words.json`：約 9,100 個字（常用字、Floppy 書中單字、大考中心高中 Level 1–6），有預錄整字音檔（Kokoro `bf_alice`；只去除開頭雜音，保留自然收尾）。
-- `data/w/<前兩個字母>.json`：另外約 52,000 個字的拆法（`tools/build_shards.mjs`），整字在電腦上由瀏覽器即時產生，在手機上使用裝置內建的英式語音。
+- `data/w/<前兩個字母>.json`：另外約 214,000 個字的拆法（wordfreq 前 20 萬字 + CMU 字典；`tools/build_shards.mjs`、`tools/add_shards.mjs`），整字使用裝置內建的英國腔女聲。
 
 ## 重新產生資料
 ```bash
