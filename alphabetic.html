@@ -105,7 +105,7 @@ function markKw(kw, gr) {
   return i < 0 ? kw : kw.slice(0, i) + `<em>${gr}</em>` + kw.slice(i + gr.length);
 }
 async function sayPhoneme(id, my) {
-  for (const part of id.split('+')) { const pb = await load(part.startsWith('syl:') ? `audio/syl/${part.slice(4)}.mp3?v=49` : `audio/phonemes/${part}.mp3?v=15`); if (my !== run) return false; await play(pb); }
+  for (const part of id.split('+')) { const pb = await load(part.startsWith('syl:') ? `audio/syl/${part.slice(4)}.mp3?v=50` : `audio/phonemes/${part}.mp3?v=15`); if (my !== run) return false; await play(pb); }
   return my === run;
 }
 function start(el) { unlock(); stopAll(); litEl = el; el.classList.add('lit'); return run; }
@@ -126,7 +126,7 @@ for (const col of C) {
         try {
           if (!await sayPhoneme(own || id, my)) return;
           await new Promise(r => setTimeout(r, 450)); if (my !== run) return;
-          if (kokoroMode() || !voice()) await play(await load(`audio/words/${kw.replace(/-/g, '')}.mp3?v=16`));   // yo-yo: yoyo.mp3
+          if (kokoroMode() || !voice()) await play(await load(`audio/words/${kw.replace(/-/g, '')}.mp3?v=17`));   // yo-yo: yoyo.mp3
           else await say(kw);
         } catch {}
         done(b, my);

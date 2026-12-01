@@ -142,6 +142,17 @@ def word_audio_natural(ph, speed=0.9):
                 break
         else:
             start = s_end
+    if fu not in HISS_START and fu not in STOPS and fu != 'h':
+        while start < len(pat) - 1 and pat[start] == 'S': start += 1     # no leftover /s/ of the "is" before l-, r-, w-, vowels
+        win = rms[start:start + 25]                                      # a scrap of the "is", then a gap or dip: start after it
+        # the last quiet frame (< -45 dB) that is followed by the word's body (3 frames > -30 dB)
+        low = [i for i in range(len(win) - 3) if win[i] < -45 and all(x > -30 for x in win[i + 1:i + 4]) or
+               (win[i] < -45 and i + 1 < len(win) and win[i + 1] > -45 and all(x > -30 for x in win[i + 2:i + 5]))]
+        win = win[:8]
+        if low: start += low[-1] + 1
+        elif len(win) > 2:
+            k = int(np.argmin(win))
+            if k > 0 and win[k] < win[0] - 6: start += k
     idx = np.where(rms > -55)[0]
     end = min(len(rms), (int(idx[-1]) + 1 if len(idx) else len(rms)) + 6)
-    return fade(a[start * H:end * H], 0.004, 0.04)
+    return fade(a[start * H:end * H], 0.006, 0.04)
