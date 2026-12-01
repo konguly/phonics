@@ -78,13 +78,24 @@ async function say(text) {
 let spoke = false;
 function stopAll() { try { speechSynthesis.cancel(); } catch {} run++; try { current?.stop(); } catch {} current = null; litEl?.classList.remove('lit'); litEl = null; }
 const root = document.getElementById('groups');
+// the letters of the grapheme inside the key word, in the stage colour (cake: a…e, insect: i)
+function markKw(kw, gr) {
+  const m = gr.match(/^([a-z]+)-e$/);
+  if (m) {
+    const i = kw.search(new RegExp(m[1] + '[^aeiou]e'));
+    if (i >= 0) { const j = i + m[1].length + 1; return kw.slice(0, i) + `<em>${m[1]}</em>` + kw.slice(i + m[1].length, j) + '<em>e</em>' + kw.slice(j + 1); }
+    return kw;
+  }
+  const i = kw.indexOf(gr);
+  return i < 0 ? kw : kw.slice(0, i) + `<em>${gr}</em>` + kw.slice(i + gr.length);
+}
 for (const [title, colour, items] of G) {
   const h = document.createElement('h2'); h.className = 'sec st-' + colour; h.textContent = title; root.append(h);
   const g = document.createElement('div'); g.className = 'grid st-' + colour; root.append(g);
   for (const [gr, id, label, kw] of items) {
     const d = document.createElement('div'); d.className = 'snd';
     const note = label.includes(' ') ? label.slice(label.indexOf(' ') + 1).replace(/[()]/g, '') + ' · ' : '';
-    d.innerHTML = `<b>${gr}</b><i>${label.split(' ')[0]}</i><small>${note}${kw}</small>`;
+    d.innerHTML = `<b>${gr}</b><i>${label.split(' ')[0]}</i><small>${note}${markKw(kw, gr)}</small>`;
     d.onclick = async () => {
       unlock(); stopAll();
       const my = run; litEl = d; d.classList.add('lit');
