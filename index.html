@@ -40,6 +40,7 @@
       <label>整字聲音 <select id="voice"></select></label>
       <p id="voiceNote" class="small"></p>
       <label><input id="showLabels" type="checkbox" checked> 顯示音素標示（如 /ai/）</label>
+      <label><input id="showSyl" type="checkbox"> 顯示音節分界（如 rain ¦ bow）</label>
     </details>
   </section>
 
@@ -63,7 +64,7 @@
 </footer>
 <script>
 // index.html may be cached by the browser for ~10 minutes; version.txt never is, so new code loads at once
-fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '46').catch(() => '46').then(v => {
+fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '47').catch(() => '47').then(v => {
   window.APPV = v.trim(); const s = document.createElement('script'); s.type = 'module'; s.src = 'js/app.js?v=' + window.APPV; document.body.append(s);
 });
 </script>

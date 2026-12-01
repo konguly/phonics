@@ -3,7 +3,7 @@ import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '46'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '47'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -237,6 +237,37 @@ async function lookup(raw) {
   if (entry.prerec && useKokoro()) loadBuffer(`audio/words/${w}.mp3?v=${AV}`).catch(() => {});
 }
 
+// ---- syllables (optional display): boundaries are placed only between graphemes, never inside one ----
+const V_CLIPS = new Set(['a','e','i','o','u','uh','ai','ee','igh','oa','oo_s','oo_l','ar','or','ur','ow','oi','eer','air','yoo','yoor','oor','ul','chu']);
+const SHORT = new Set(['a','e','i','o','u']);
+const ONSETS = new Set(['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sc','sk','sl','sm','sn','sp','st','sw','tr','tw','thr','str','spl','spr','scr','squ','shr','sq','sch','chr','phr','wh','qu','dw','tw','kn','gn','wr']);
+function syllableStarts(chunks) {
+  const kind = ch => { const s = entry.segs[ch.k]; if (!s || !s.clips.length || (ch.split && ch.start !== s.start)) return 'S'; return s.clips.some(c => V_CLIPS.has(c)) ? 'V' : 'C'; };
+  const ks = chunks.map(kind), starts = new Set();
+  const vs = ks.map((k, i) => k === 'V' ? i : -1).filter(i => i >= 0);
+  for (let n = 0; n + 1 < vs.length; n++) {
+    const a = vs[n], b = vs[n + 1];
+    const cons = []; for (let i = a + 1; i < b; i++) if (ks[i] === 'C') cons.push(i);
+    let first;
+    if (!cons.length) first = b;
+    else if (cons.length === 1) {
+      const sa = entry.segs[chunks[a].k];
+      const short = sa.clips.length === 1 && SHORT.has(sa.clips[0]) && sa.split == null;
+      first = short ? b : cons[0];                     // lem-on, butt-er, but ro-bot, ta-ble
+      if (short) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') { first = i + 1; }
+    } else {
+      let j = 1;
+      for (let t = 2; t <= cons.length; t++) {
+        const letters = cons.slice(-t).map(i => entry.segs[chunks[i].k].text).join('');
+        if (ONSETS.has(letters)) j = t;
+      }
+      first = cons[cons.length - j];                   // rain-bow, fan-tas-tic, but ex-tra
+    }
+    starts.add(chunks[first].start);
+  }
+  return starts;
+}
+
 function render() {
   const w = entry.word;
   const box = $('#word');
@@ -253,12 +284,14 @@ function render() {
   for (let i = 0; i < w.length; i++) if (!covered[i]) chunks.push({ k: -1, start: i, end: i + 1 });
   chunks.sort((x, y) => x.start - y.start);
 
+  let sylStarts = new Set();
+  try { sylStarts = syllableStarts(chunks); } catch {}
   const letterEl = new Array(w.length);
   const segEls = entry.segs.map(() => []);
   for (const ch of chunks) {
     const s = entry.segs[ch.k];
     const el = document.createElement('span');
-    el.className = 'chunk' + (ch.split ? ' split' : '') + (s && !s.clips.length ? ' silent' : '');
+    el.className = 'chunk' + (ch.split ? ' split' : '') + (s && !s.clips.length ? ' silent' : '') + (sylStarts.has(ch.start) ? ' syl' : '');
     el.dataset.seg = ch.k;
     el.innerHTML = '<span class="letters"></span><span class="bar"></span><span class="lab"></span>';
     const L = el.querySelector('.letters');
@@ -519,6 +552,9 @@ $('#playWord').addEventListener('click', playWordOnly);
 $('#gap').addEventListener('input', e => { $('#gapv').textContent = (e.target.value / 1000).toFixed(2) + ' 秒'; });
 $('#voice')?.addEventListener('change', e => { store('wordVoice', e.target.value); wordBuf = null; unlockAudio(); if (entry) playWordOnly(); });
 $('#showLabels').addEventListener('change', e => $('#word').classList.toggle('hide-labels', !e.target.checked));
+// syllable marks: off by default, remembered
+{ const on = store('showSyl') === '1'; $('#showSyl').checked = on; $('#word').classList.toggle('show-syl', on); }
+$('#showSyl').addEventListener('change', e => { store('showSyl', e.target.checked ? '1' : '0'); $('#word').classList.toggle('show-syl', e.target.checked); if (entry) requestAnimationFrame(() => { const svg = document.querySelector('svg.arcs'); if (svg) drawArcs(svg); }); });
 document.addEventListener('keydown', e => {
   const q = $('#q'), inBox = document.activeElement === q;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
