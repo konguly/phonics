@@ -3,7 +3,7 @@ import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '47'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '48'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -249,15 +249,16 @@ function syllableStarts(chunks) {
     const a = vs[n], b = vs[n + 1];
     const cons = []; for (let i = a + 1; i < b; i++) if (ks[i] === 'C') cons.push(i);
     let first;
+    const sa = entry.segs[chunks[a].k], short = sa.clips.length === 1 && SHORT.has(sa.clips[0]) && sa.split == null;
+    const toNext = i => /^(ti|si|ci|ssi|sci|ssu|ture|tu|su)$/.test(entry.segs[chunks[i].k].text);   // -tion, -sion, -ture start a syllable
     if (!cons.length) first = b;
+    else if (toNext(cons[cons.length - 1]) && cons.length === 1) first = cons[0];
     else if (cons.length === 1) {
-      const sa = entry.segs[chunks[a].k];
-      const short = sa.clips.length === 1 && SHORT.has(sa.clips[0]) && sa.split == null;
       first = short ? b : cons[0];                     // lem-on, butt-er, but ro-bot, ta-ble
       if (short) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') { first = i + 1; }
     } else {
       let j = 1;
-      for (let t = 2; t <= cons.length; t++) {
+      for (let t = 2; t <= cons.length - (short ? 1 : 0); t++) {      // after a short vowel, one consonant stays: mis-take, fan-tas-tic
         const letters = cons.slice(-t).map(i => entry.segs[chunks[i].k].text).join('');
         if (ONSETS.has(letters)) j = t;
       }
