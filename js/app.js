@@ -3,7 +3,7 @@ import { unmuteIOS } from './unmute.js?v=1';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '48'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '49'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -287,6 +287,18 @@ function render() {
 
   let sylStarts = new Set();
   try { sylStarts = syllableStarts(chunks); } catch {}
+  // syllables: letter ranges, their segments and their sound (IPA from the aligner's units)
+  entry.syl = [];
+  try {
+    const bounds = [0, ...[...sylStarts].sort((a, b) => a - b), w.length];
+    const al = entry.phonemes ? align(w, entry.phonemes) : null;
+    for (let i = 0; i + 1 < bounds.length; i++) {
+      const a = bounds[i], b = bounds[i + 1];
+      const ks = entry.segs.map((sg, k) => sg.start >= a && sg.start < b ? k : -1).filter(k => k >= 0);
+      const ipa = al ? al.segments.filter(sg => sg.start >= a && sg.start < b).flatMap(sg => sg.units).join('') : '';
+      entry.syl.push({ a, b, ks, ipa });
+    }
+  } catch { entry.syl = []; }
   const letterEl = new Array(w.length);
   const segEls = entry.segs.map(() => []);
   for (const ch of chunks) {
@@ -517,6 +529,23 @@ async function playAll() {
   }
 }
 
+// a syllable said on its own (recorded with the same British voice); otherwise its phonemes run together
+let sylMap = null;
+const getSylMap = () => (sylMap ||= fetch(`data/syl.json?v=${AV}`).then(r => r.json()).catch(() => ({})));
+async function playSyllable(i) {
+  unlockAudio();
+  const sy = entry.syl[i]; if (!sy) return;
+  stop(); const my = ++runId; playing = true;
+  sy.ks.forEach(k => light(k, true));
+  try {
+    const id = (await getSylMap())[sy.ipa];
+    if (id != null) await playBuffer(await loadBuffer(`audio/syl/${id}.mp3?v=${AV}`));
+    else for (const k of sy.ks) for (const c of entry.segs[k].clips) { if (my !== runId) return; await playBuffer(await phonemeBuffer(c)); }
+    await sleep(250);
+  } catch (e) { console.error(e); }
+  finally { if (my === runId) { lightAll(false); playing = false; } }
+}
+
 async function playSegment(k) {
   unlockAudio();
   const s = entry.segs[k];
@@ -608,6 +637,12 @@ function endPoint() {
   const d = drag; drag = null;
   clearTimeout(d.timer);
   const groups = entry.segs.filter(s => s.clips.length).length;
+  // with syllable marks on: a swipe over one syllable says that syllable; over two or more, the whole word
+  if (d.fast && wordBox.classList.contains('show-syl') && entry.syl?.length > 1) {
+    const touched = new Set([...d.seen].map(k => entry.syl.findIndex(sy => sy.ks.includes(k))).filter(i => i >= 0));
+    if (touched.size === 1) { playSyllable([...touched][0]); return; }
+    if (touched.size > 1) { playWordOnly(true); return; }
+  }
   if (d.fast && d.seen.size >= Math.max(2, Math.ceil(groups * 0.5))) playWordOnly(true);
   else if (d.fast) lightAll(false);
   else if (d.pending != null) playSegment(d.pending);   // a quick tap: sound it now

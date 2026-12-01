@@ -53,6 +53,7 @@
       <li>按「發音」：每組字母依序發亮並唸出音素，最後整個字一起發亮並唸出單字。</li>
       <li>a‑e、i‑e、o‑e 這類分開的字母組合（split digraph）用上方弧線連起來。</li>
       <li>手指（或滑鼠按住）比到哪一組字母，就唸那個音素；快速滑過整個字，放開時唸出整字。</li>
+      <li>在「設定」打開「顯示音節分界」後，快速滑過一個音節就唸那個音節；滑過兩個以上音節則唸整字。</li>
       <li>查完後直接打下一個字即可，不用再點輸入框。</li>
     </ol>
     <p class="small">約 224,000 個字已預先算好拆法，其中約 9,100 個常用字有預錄的英國女聲。音素是本站錄製的真人發音；整字聲音可在「設定」中更換。</p>
@@ -64,7 +65,7 @@
 </footer>
 <script>
 // index.html may be cached by the browser for ~10 minutes; version.txt never is, so new code loads at once
-fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '48').catch(() => '48').then(v => {
+fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '49').catch(() => '49').then(v => {
   window.APPV = v.trim(); const s = document.createElement('script'); s.type = 'module'; s.src = 'js/app.js?v=' + window.APPV; document.body.append(s);
 });
 </script>
