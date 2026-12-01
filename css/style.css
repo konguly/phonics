@@ -117,7 +117,13 @@ h2.sec[class*="st-"] { color: var(--st); border-left: 6px solid var(--st); paddi
 .lv-P { --lv: #8e44ad; } .lv-G { --lv: #2e9a4f; } .lv-B { --lv: #2f6fd0; } .lv-R { --lv: #d0392f; } .lv-Y { --lv: #e3a500; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0 6px; font-weight: 700; }
 .legend span { color: var(--lv); } .legend span::before { content: ''; display: inline-block; width: .8em; height: .8em; border-radius: 3px; background: var(--lv); margin-right: 5px; vertical-align: -1px; }
-.ac { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 0 18px; align-items: start; margin-top: 10px; }
+.ac { columns: 330px; column-gap: 18px; margin-top: 10px; }           /* narrower screens: rows flow on, no gaps */
+.ac-col { display: contents; }
+.ac-row { break-inside: avoid; }
+@media (min-width: 1100px) {                                             /* wide: the chart's own three columns */
+  .ac { columns: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 18px; align-items: start; }
+  .ac-col { display: block; }
+}
 .ac-row { display: flex; gap: 10px; align-items: flex-start; background: var(--card); border-radius: 14px; padding: 10px; margin-bottom: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
 .ac-sound { flex: 0 0 64px; min-height: 56px; font: 700 1.35rem "Andika", sans-serif; color: var(--ink); background: none; border: 0; border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .ac-sound small { font: 400 .7rem system-ui, sans-serif; color: var(--muted); }
