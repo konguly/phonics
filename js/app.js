@@ -1,10 +1,10 @@
-import { align } from './align.js?v=15';
+import { align } from './align.js?v=16';
 import { BY_CLIP, BY_LABEL } from './levels.js?v=1';
 import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '59'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '60'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
