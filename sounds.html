@@ -39,10 +39,10 @@ window.addEventListener('pageshow', e => { if (e.persisted) resetAudio(); });
 // last resort, the same as switching pages: back from a screen lock of 20 s or more, reload this page (keeps its scroll)
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); try { sessionStorage.setItem('scrollY', String(scrollY)); } catch {} }
-  else if (hiddenAt && Date.now() - hiddenAt > 20000) location.reload();
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > 20000) { try { sessionStorage.setItem('reloadY:' + location.pathname, String(scrollY)); } catch {} location.reload(); }
 });
-try { const y = sessionStorage.getItem('scrollY'); if (y) { sessionStorage.removeItem('scrollY'); requestAnimationFrame(() => scrollTo(0, +y)); } } catch {}
+try { const k = 'reloadY:' + location.pathname, y = sessionStorage.getItem(k); if (y) { sessionStorage.removeItem(k); requestAnimationFrame(() => scrollTo(0, +y)); } } catch {}
 function unlock() { unmuteIOS(); if (ctx && ctx.state === 'interrupted') resetAudio(); if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
 const cache = new Map();
 const load = u => { if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => AC().decodeAudioData(b, res, rej)))); return cache.get(u); };
