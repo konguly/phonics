@@ -13,6 +13,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { try { el?.pause(); } catch {} el = null; }
 });
 window.addEventListener('pageshow', e => { if (e.persisted) el = null; });
+window.addEventListener('pagehide', () => { try { el?.pause(); el?.removeAttribute('src'); el?.load(); } catch {} el = null; });
 export function unmuteIOS() {
   try {
     if (navigator.audioSession) { navigator.audioSession.type = 'auto'; navigator.audioSession.type = 'playback'; }

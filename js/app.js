@@ -1,9 +1,9 @@
 import { align } from './align.js?v=14';
-import { unmuteIOS } from './unmute.js?v=2';
+import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '55'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '56'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -27,6 +27,8 @@ function audioCtx() {
 function resetAudio() { try { ctx?.close(); } catch {} ctx = null; bufCache.clear(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) resetAudio(); });   // even a "running" context can be mute after a lock
 window.addEventListener('pageshow', e => { if (e.persisted) resetAudio(); });
+// switching pages: release this page's audio, or iPad runs out of audio contexts after a few round trips
+window.addEventListener('pagehide', () => { try { speechSynthesis.cancel(); } catch {} resetAudio(); });
 let speechUnlocked = false;
 function unlockAudio() {           // call at the very start of every tap handler
   unmuteIOS();
@@ -40,10 +42,14 @@ function unlockAudio() {           // call at the very start of every tap handle
   const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
   s.buffer = b; s.connect(c.destination); s.start(0);
 }
+const decodeBuf = b => new Promise((res, rej) => {
+  const t = setTimeout(() => rej(new Error('decode timeout')), 3000);
+  audioCtx().decodeAudioData(b, x => { clearTimeout(t); res(x); }, e => { clearTimeout(t); rej(e); });
+});
 async function loadBuffer(url) {
   if (bufCache.has(url)) return bufCache.get(url);
   const p = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); })
-    .then(b => new Promise((res, rej) => audioCtx().decodeAudioData(b, res, rej)));
+    .then(b => decodeBuf(b.slice(0)).catch(() => { resetAudio(); audioCtx().resume(); return decodeBuf(b); }));   // a stuck context: start over once
   bufCache.set(url, p);
   p.catch(() => bufCache.delete(url));
   return p;
