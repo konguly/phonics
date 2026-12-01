@@ -23,12 +23,12 @@ const C = [[["/s/", "s", "", [["s", "P", "sun"], ["-ss", "P", "dress"], ["ce", "
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 let ctx, current = null, run = 0, litEl = null;
 const AC = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
-import { unmuteIOS } from './js/unmute.js?v=1';
+import { unmuteIOS } from './js/unmute.js?v=2';
 
 // iPhone: after the screen has been locked the old AudioContext can stay "interrupted" and play nothing.
 // Drop it when the page comes back (or when a tap finds it stuck); the next tap makes a fresh one.
 function resetAudio() { try { ctx?.close(); } catch {} ctx = null; cache.clear(); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') resetAudio(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) resetAudio(); });   // even a "running" context can be mute after a lock
 window.addEventListener('pageshow', e => { if (e.persisted) resetAudio(); });
 function unlock() { unmuteIOS(); if (ctx && ctx.state === 'interrupted') resetAudio(); if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
 const cache = new Map();
