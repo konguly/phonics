@@ -112,3 +112,18 @@ h2.sec[class*="st-"] { color: var(--st); border-left: 6px solid var(--st); paddi
 .word.show-syl .chunk.syl { margin-left: .3em; }
 .word.show-syl .chunk.syl::before { content: ''; position: absolute; left: -.2em; top: .1em; height: .8em; border-left: .045em dashed var(--accent); }
 .grid[class*="st-"] .snd small em { font-style: normal; font-weight: 700; color: var(--st); }
+
+/* The Alphabetic Code chart */
+.lv-P { --lv: #8e44ad; } .lv-G { --lv: #2e9a4f; } .lv-B { --lv: #2f6fd0; } .lv-R { --lv: #d0392f; } .lv-Y { --lv: #e3a500; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0 6px; font-weight: 700; }
+.legend span { color: var(--lv); } .legend span::before { content: ''; display: inline-block; width: .8em; height: .8em; border-radius: 3px; background: var(--lv); margin-right: 5px; vertical-align: -1px; }
+.ac { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 0 18px; align-items: start; margin-top: 10px; }
+.ac-row { display: flex; gap: 10px; align-items: flex-start; background: var(--card); border-radius: 14px; padding: 10px; margin-bottom: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.ac-sound { flex: 0 0 64px; min-height: 56px; font: 700 1.35rem "Andika", sans-serif; color: var(--ink); background: none; border: 0; border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ac-sound small { font: 400 .7rem system-ui, sans-serif; color: var(--muted); }
+.ac-gr { display: flex; flex-wrap: wrap; gap: 8px; }
+.ac-box { min-width: 58px; padding: 5px 8px 4px; background: var(--card); color: var(--ink); border: 3px solid var(--lv); border-radius: 9px; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+.ac-box b { font: 400 1.25rem "Andika", sans-serif; line-height: 1.1; }
+.ac-box small { font-size: .72rem; color: var(--muted); }
+.ac-box small em { font-style: normal; font-weight: 700; color: var(--lv); }
+.ac-box.lit, .ac-sound.lit { background: var(--glow-soft); box-shadow: 0 0 0 3px var(--glow); }
