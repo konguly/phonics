@@ -107,7 +107,7 @@ for (const [title, colour, items] of G) {
         if (my !== run) return; await new Promise(r => setTimeout(r, 450));
         if (my !== run) return;
         // the recorded British female voice; also whenever the device has no female voice (never a male one)
-        if ((kokoroMode() || !voice()) && !kw.includes('-')) await play(await load(`audio/words/${kw}.mp3?v=16`));
+        if (kokoroMode() || !voice()) await play(await load(`audio/words/${kw.replace(/-/g, '')}.mp3?v=16`));   // yo-yo: yoyo.mp3
         else await say(kw);
       } catch {}
       if (my === run) { d.classList.remove('lit'); litEl = null; }
