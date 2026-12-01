@@ -4,7 +4,7 @@ import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '57'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '58'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -285,7 +285,7 @@ function syllableStarts(chunks) {
 
 // the Level (Floppy's Phonics stage colour) of a grapheme with its sound, as on the Alphabetic Code chart
 function levelOf(sg) {
-  const g = sg.split != null ? sg.text + '-e' : sg.text;
+  const g = sg.split != null && !sg.text.includes('-') ? sg.text + '-e' : sg.text;
   return BY_CLIP[g + '|' + sg.clips.join('+')] || BY_LABEL[g + '|' + sg.label] || '';
 }
 
