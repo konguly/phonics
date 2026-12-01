@@ -221,7 +221,7 @@ function soundFor(units) {
     const v = SOUNDS[units.slice(0, -1).join('+')]; return [[v[0]], v[1]];   // one grapheme, one sound: the linking r is not sounded separately
   }
   // zz is taught as /z/ (buzz), also in pizza and paparazzi
-  const combo = { 't+s': [['z'], '/z/'], 'w+ʌ': [['wu'], '/w/+/u/'] }[units.join('+')];
+  const combo = { 't+s': [['z'], '/z/'] }[units.join('+')];
   if (combo) return combo;
   const whole = SOUNDS[units.join('+')];
   if (whole) return [[whole[0]], whole[1]];
