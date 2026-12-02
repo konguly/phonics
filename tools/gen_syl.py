@@ -15,6 +15,8 @@ for n, (sid, ipa) in enumerate(rows):
     ph = ipa
     i = next((k for k, c in enumerate(ph) if c in V), None)
     if i is not None and ph[i] != 'ə': ph = ph[:i] + 'ˈ' + ph[i:]       # a syllable said alone carries the stress
+    elif i == len(ph) - 1:   # ends in its only vowel, a schwa (vour, ter, ba): said alone it dies too soon, so stress it
+        ph = ph[:i] + 'ˈəə'  # and say it twice for a full "uh" ending (owner's pick, 2026-12-02)
     try:
         seg = norm(word_audio_natural(ph))
         seg = np.concatenate([np.zeros(480), seg, np.zeros(1200)])

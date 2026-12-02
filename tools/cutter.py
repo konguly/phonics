@@ -126,7 +126,7 @@ def the_schwa(pat, d):
     v = runs(pat, '#', 5)
     return v[0] if v else None
 
-def word_audio_natural(ph, speed=0.9):
+def word_audio_natural(ph, speed=0.9, end_db=-55, end_pad=6, fout=0.04):
     """Like word_audio, but the word is the end of the utterance, so it ends with its own natural release
     and decay (no throw-away suffix). Only the onset artefact is removed (by the prefix); the end keeps
     everything above -55 dB plus 60 ms, and fades only over the last 40 ms."""
@@ -186,6 +186,6 @@ def word_audio_natural(ph, speed=0.9):
         j = i
         while j < i + 8 and j < len(rms) and a_hf(j) > 0.25: j += 1     # hissy frames before the voiced start
         if i < j < i + 8: start = j
-    idx = np.where(rms > -55)[0]
-    end = min(len(rms), (int(idx[-1]) + 1 if len(idx) else len(rms)) + 6)
-    return fade(a[start * H:end * H], 0.006, 0.04)
+    idx = np.where(rms > end_db)[0]
+    end = min(len(rms), (int(idx[-1]) + 1 if len(idx) else len(rms)) + end_pad)
+    return fade(a[start * H:end * H], 0.006, fout)
