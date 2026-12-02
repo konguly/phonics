@@ -110,7 +110,9 @@ h2.sec[class*="st-"] { color: var(--st); border-left: 6px solid var(--st); paddi
 
 /* syllable marks (Settings): a dashed line between syllables, never inside a grapheme */
 .word.show-syl .chunk.syl { margin-left: .3em; }
-.word.show-syl .chunk.syl::before { content: ''; position: absolute; left: -.2em; top: .1em; height: .8em; border-left: .045em dashed var(--accent); }
+.word.show-syl .chunk.syl::before { content: ''; display: block; position: absolute; left: -.2em; top: .1em; height: .8em; width: max(2px, .045em);
+  /* drawn dashes, not a dashed border: iPhone shrank the border to a few dots on long, scaled-down words */
+  background: repeating-linear-gradient(to bottom, var(--accent) 0 max(4px, .09em), transparent max(4px, .09em) max(7px, .16em)); }
 .grid[class*="st-"] .snd small em { font-style: normal; font-weight: 700; color: var(--st); }
 
 /* The Alphabetic Code chart */
