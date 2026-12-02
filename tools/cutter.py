@@ -126,7 +126,7 @@ def word_audio_natural(ph, speed=0.9):
         v = runs(pat, '#', 5); v0 = v[0][0] if v else 0
         # the word starts where the steady "ə" first breaks: the hiss, or the dip of a voiced fricative / closure
         i = next((k for k in range(v0 + 5, len(pat)) if pat[k] in '+S.'), None)
-        start = max(0, i - 2) if i is not None else after_prefix_vowel(pat, rms, fu)
+        start = i if i is not None else after_prefix_vowel(pat, rms, fu)        # right at the break: no "uh" from the prefix
     else:
         a, d, toks = synth('ˈɪs ' + ph, speed=speed)
         pat, rms = classes(a)
