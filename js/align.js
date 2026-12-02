@@ -205,13 +205,14 @@ function finalize(w, path, cost) {
 }
 
 // soft c and g, as the Alphabetic Code chart writes them (ci circle, cy cycle, ge gentleman, gi giraffe, gy gym):
-// c /s/ or g /j/ is joined with the e, i or y spelling after it into one group; both sounds are still said
+// c /s/ or g /j/ is joined with a one-letter e, i or y after it into one group; both sounds are still said.
+// A longer vowel spelling stays its own group: g·ee (refugee), c·ei (receive), c·ea (cease)
 function softCG(segs) {
   const out = [];
   for (let k = 0; k < segs.length; k++) {
     const s = segs[k], n = segs[k + 1];
     const soft = (s.text === 'c' && s.units.join('+') === 's') || (s.text === 'g' && s.units.join('+') === 'dʒ');
-    if (soft && n && n.split == null && /^[eiy]/.test(n.text) && n.units.length && n.start === s.end) {
+    if (soft && n && n.split == null && /^[eiy]$/.test(n.text) && n.units.length && n.start === s.end) {
       const units = [...s.units, ...n.units];
       out.push({ text: s.text + n.text, start: s.start, end: n.end, split: null,
                  clips: [...s.clips, ...n.clips], label: s.label + '+' + n.label, units, guess: s.guess || n.guess });
