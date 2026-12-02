@@ -4,7 +4,7 @@ import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '64'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '65'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -347,7 +347,7 @@ function render() {
   svg.classList.add('arcs');
   box.append(svg);
   entry.arcEls = entry.segs.map(() => null);
-  requestAnimationFrame(() => drawArcs(svg));
+  requestAnimationFrame(layoutWord);
   $('#card').hidden = false;
   $('#help').hidden = true;
   const note = [];
@@ -371,6 +371,18 @@ function glyphTop(span) {
   const m = _cv.measureText(span.textContent || 'x');
   return baseline - (m.actualBoundingBoxAscent ?? parseFloat(cs.fontSize) * 0.5);
 }
+// long words: shrink the letters until the whole word fits the card (no cut-off, no scrolling)
+function fitWord() {
+  const box = $('#word'), stage = $('#stage'); if (!box || !stage) return;
+  box.style.fontSize = '';
+  const avail = stage.clientWidth - 12, need = box.scrollWidth;
+  if (need > avail) {
+    const fs = parseFloat(getComputedStyle(box).fontSize);
+    box.style.fontSize = Math.max(24, Math.floor(fs * avail / need)) + 'px';
+  }
+}
+function layoutWord() { fitWord(); const svg = document.querySelector('svg.arcs'); if (svg && entry) drawArcs(svg); }
+
 function drawArcs(svg) {
   const box = $('#word');
   const br = box.getBoundingClientRect();
@@ -396,10 +408,10 @@ function drawArcs(svg) {
     entry.arcEls[k] = p;
   });
 }
-window.addEventListener('resize', () => { const svg = document.querySelector('svg.arcs'); if (svg && entry) drawArcs(svg); });
+window.addEventListener('resize', () => { if (entry) layoutWord(); });
 // the arcs follow the letters' real shapes, so draw them again once the web font has loaded
-document.fonts?.ready.then(() => { const svg = document.querySelector('svg.arcs'); if (svg && entry) drawArcs(svg); });
-document.fonts?.addEventListener?.('loadingdone', () => { const svg = document.querySelector('svg.arcs'); if (svg && entry) drawArcs(svg); });
+document.fonts?.ready.then(() => { if (entry) layoutWord(); });
+document.fonts?.addEventListener?.('loadingdone', () => { if (entry) layoutWord(); });
 
 function light(k, on) {
   (entry.segEls[k] || []).forEach(e => e.classList.toggle('lit', on));
@@ -609,7 +621,7 @@ $('#showLabels').addEventListener('change', e => $('#word').classList.toggle('hi
 $('#colorLv').addEventListener('change', e => { store('colorLv', e.target.checked ? '1' : '0'); $('#card').classList.toggle('color-lv', e.target.checked); });
 // syllable marks: off by default, remembered
 { const on = store('showSyl') === '1'; $('#showSyl').checked = on; $('#word').classList.toggle('show-syl', on); }
-$('#showSyl').addEventListener('change', e => { store('showSyl', e.target.checked ? '1' : '0'); $('#word').classList.toggle('show-syl', e.target.checked); if (entry) requestAnimationFrame(() => { const svg = document.querySelector('svg.arcs'); if (svg) drawArcs(svg); }); });
+$('#showSyl').addEventListener('change', e => { store('showSyl', e.target.checked ? '1' : '0'); $('#word').classList.toggle('show-syl', e.target.checked); if (entry) requestAnimationFrame(layoutWord); });
 document.addEventListener('keydown', e => {
   const q = $('#q'), inBox = document.activeElement === q;
   if (e.ctrlKey || e.metaKey || e.altKey) return;

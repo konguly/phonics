@@ -10,12 +10,12 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; line-height: 1.6; }
-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 18px 24px; max-width: 920px; margin: 0 auto; }
+header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 18px 24px; max-width: 1280px; margin: 0 auto; }
 h1 { font-size: 1.35rem; margin: 0; }
 h1 span { font-family: "Andika", sans-serif; font-weight: 400; color: var(--muted); font-size: .95rem; margin-left: 6px; }
 nav a { color: var(--ink); text-decoration: none; padding: 6px 12px; border-radius: 999px; margin-left: 4px; }
 nav a.on { background: var(--ink); color: #fff; }
-main { max-width: 920px; margin: 0 auto; padding: 0 20px 40px; }
+main { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; }
 
 #search { display: flex; gap: 10px; margin: 8px 0 22px; }
 #q { flex: 1; font: 400 1.6rem "Andika", sans-serif; padding: 12px 18px; border: 2px solid #d9d4c7; border-radius: 14px; background: #fff; min-width: 0; }
@@ -62,7 +62,7 @@ svg.arcs path.lit { stroke: var(--glow); filter: drop-shadow(0 0 6px var(--glow)
 .help { margin-top: 30px; color: #374151; }
 .help h2 { font-size: 1.05rem; }
 .small { font-size: .88rem; color: var(--muted); }
-footer { max-width: 920px; margin: 0 auto; padding: 20px; font-size: .8rem; color: var(--muted); }
+footer { max-width: 1280px; margin: 0 auto; padding: 20px; font-size: .8rem; color: var(--muted); }
 
 /* sounds page */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
