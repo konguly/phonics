@@ -52,10 +52,10 @@ export const SOUNDS = {
 };
 
 // ---------- 3. grapheme rules: grapheme -> list of "units[,cost]" ----------
-// units separated by '+'; cost default 1. Conditions: '$' = word-final only.
+// units separated by '+'; cost default 1. Conditions: '$' = word-final only; 'xy>ab' = only before a or b.
 const R = {
   // consonants
-  b: 'b', bb: 'b', c: 'k|s|ʃ,2', cc: 'k', ck: 'k', ch: 'tʃ|k,1.2|ʃ,1.3', tch: 'tʃ',
+  b: 'b', bb: 'b', 'bu>iy': 'b,1.1', c: 'k|s|ʃ,2', cc: 'k', ck: 'k', ch: 'tʃ|k,1.2|ʃ,1.3', tch: 'tʃ',
   d: 'd|t,2|dʒ,1.6', di: 'dʒ,1.5', dd: 'd', ed$: 'd|t', dge: 'dʒ', dg: 'dʒ', f: 'f', ff: 'f', ph: 'f', gh: 'f,1.3|ɡ,1.3',
   g: 'ɡ|dʒ|ʒ,2', gg: 'ɡ', gu: 'ɡ,1.2', gue: 'ɡ', ge$: 'dʒ|ʒ', h: 'h', j: 'dʒ', k: 'k', kn: 'n',
   l: 'l', ll: 'l', le: 'ə+l', el$: 'ə+l,1.2', il$: 'ə+l,1.3', al$: 'ə+l,1.3', al: 'ɔː,1.2|ɑː,1.4', m: 'm|ə+m,1.4', mm: 'm', mb: 'm', bt: 't,1.1', mn: 'm',
@@ -70,7 +70,7 @@ const R = {
   e: 'ɛ|iː,1.5|i,1.5|ɪ,1.3|ə,1.2|ɪ+ə,1.6', ee: 'iː', ie: 'iː,1.2|aɪ|i,1.2', igh: 'aɪ', i: 'ɪ|aɪ,1.5|aɪ+ə,1.6|iː,1.5|i,1.5|ə,1.3|j,1.6', ye$: 'aɪ',
   o: 'ɒ|əʊ,1.5|ʌ,1.3|uː,1.5|ʊ,1.5|ə,1.2|ɪ,1.8|ɔː,1.6|w+ʌ,2', oa: 'əʊ', ow: 'əʊ|aʊ', oe: 'əʊ|uː,1.3', ough: 'əʊ|ɔː|aʊ|uː|ə,1.2',
   oo: 'ʊ|uː|ʌ,1.6', ou: 'aʊ|uː,1.2|ʌ,1.2|əʊ,1.4|ʊ,1.4|ɒ,1.6|ə,1.2|j+uː,1.5', oul: 'ʊ,1.2', oi: 'ɔɪ|w+ɑː,1.5', oy: 'ɔɪ',
-  u: 'ʌ|ʊ,1.2|j+uː,1.5|uː,1.5|ə,1.2|ɪ,2|ɛ,2|j+ʊ,1.5|j+ʊə,1.5|ʊə,1.5|j+ə,1.6|w,1.6', ue: 'uː|j+uː', ew: 'uː|j+uː', ui: 'uː,1.2|ɪ,1.4', eu: 'j+uː|uː,1.3|j+ʊə,1.2', one: 'w+ʌ+n,1.5|w+ɒ+n,1.5',
+  u: 'ʌ|ʊ,1.2|j+uː,1.5|uː,1.5|ə,1.2|ɪ,2|ɛ,2|j+ʊ,1.5|j+ʊə,1.5|ʊə,1.5|j+ə,1.6|w,1.6', ue: 'uː|j+uː', ew: 'uː|j+uː', ui: 'uː,1.2|ɪ,2.2', eu: 'j+uː|uː,1.3|j+ʊə,1.2', one: 'w+ʌ+n,1.5|w+ɒ+n,1.5',
   ar: 'ɑː|ɔː,1.2|ə,1.2', or: 'ɔː|ɜː,1.3|ə,1.2', ore: 'ɔː', oar: 'ɔː', oor: 'ɔː|ʊə', our: 'ɔː|ə,1.2|aʊ+ə,1.3|ʊə,1.4|ɜː,1.3', eau: 'əʊ|uː,1.4|j+uː,1.2', et$: 'eɪ,1.4',
   aw: 'ɔː', au: 'ɔː|ɒ,1.4', augh: 'ɔː|ɑː,1.5', war: 'w', quar: 'k',
   ur: 'ɜː|ə,1.3', ir: 'ɜː', er: 'ɜː|ə', ear: 'ɪ+ə|ɜː|eə|ɑː,1.3', eer: 'ɪ+ə', ere: 'ɪ+ə|eə|ɜː,1.3', ier: 'ɪ+ə', eir: 'eə',
@@ -84,11 +84,12 @@ for (const g of ['ar','or','ur','ir','er','ear','air','are','ere','eer','ore','o
 
 const RULES = []; // {g, units:[...], cost, final}
 for (const [key, spec] of Object.entries(R)) {
-  const final = key.endsWith('$');
-  const g = final ? key.slice(0, -1) : key;
+  const [k0, next] = key.split('>');                 // 'bu>iy': only before i or y (build, buy)
+  const final = k0.endsWith('$');
+  const g = final ? k0.slice(0, -1) : k0;
   for (const alt of spec.split('|')) {
     const [u, c] = alt.split(',');
-    RULES.push({ g, units: u.split('+'), cost: c ? +c : 1, final });
+    RULES.push({ g, units: u.split('+'), cost: c ? +c : 1, final, next });
   }
 }
 const RULES_BY_FIRST = {};
@@ -143,6 +144,7 @@ export function align(word, ipa) {
       if (!w.startsWith(r.g, i)) continue;
       if (pend >= 0 && i + gl > pend) continue; // can't swallow the split e
       if (r.final && i + gl !== L && !(r.g !== 'ed' && w.slice(i + gl) === 's')) continue;
+      if (r.next && !r.next.includes(w[i + gl] || '')) continue;
       const n = r.units.length;
       if (U.slice(j, j + n).join('+') !== r.units.join('+')) continue;
       if (n > 1 && r.units[n - 1] === 'ɹ' && onsetR.has(j + n - 1)) continue;
