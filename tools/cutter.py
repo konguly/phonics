@@ -121,12 +121,18 @@ def word_audio_natural(ph, speed=0.9):
     everything above -55 dB plus 60 ms, and fades only over the last 40 ms."""
     fu = first_unit(ph)
     if fu in HISS_START:
-        a, d, toks = synth('ə ' + ph, speed=speed)
+        # said as "the <word>" (j and the vowel stay joined); j- at speed 1.0, else its hiss is long and
+        # the j sounds cut off from the vowel (gym, jam: owner's ear test 2026-12-02)
+        a, d, toks = synth('ðə ' + ph, speed=1.0 if fu == 'dʒ' else speed)
         pat, rms = classes(a)
         v = runs(pat, '#', 5); v0 = v[0][0] if v else 0
         # the word starts where the steady "ə" first breaks: the hiss, or the dip of a voiced fricative / closure
         i = next((k for k in range(v0 + 5, len(pat)) if pat[k] in '+S.'), None)
-        start = i if i is not None else after_prefix_vowel(pat, rms, fu)        # right at the break: no "uh" from the prefix
+        if i is None:
+            start = after_prefix_vowel(pat, rms, fu)
+        else:   # one frame before the hiss if it follows within 3 frames (keeps the closure), else right at the break
+            s = next((k for k in range(i, min(i + 4, len(pat))) if pat[k] == 'S'), None)
+            start = s - 1 if s is not None and s - 1 >= i else i
     else:
         a, d, toks = synth('ˈɪs ' + ph, speed=speed)
         pat, rms = classes(a)
