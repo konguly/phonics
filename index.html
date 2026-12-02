@@ -65,11 +65,18 @@
   發音規則參考英國 Systematic Synthetic Phonics（Letters and Sounds / Floppy's Phonics 的 alphabetic code）。英式發音。語音：音素為本站作者親自錄製；整字使用裝置內建的英國腔女聲，或預錄的 Kokoro TTS 英國女聲（bf_alice，約 9,100 個常用字，含大考中心高中英文參考詞彙表 Level 1–6）。本工具為個人教學用途，與出版社無關。
 </footer>
 <script>
-// index.html may be cached by the browser for ~10 minutes; version.txt never is, so new code loads at once
-fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '65').catch(() => '65').then(v => {
-  window.APPV = v.trim(); const s = document.createElement('script'); s.type = 'module'; s.src = 'js/app.js?v=' + window.APPV; document.body.append(s);
-});
+// version.txt picks the code version for every file (no other place to bump); offline, the service worker
+// answers it from its saved copy, and the last version seen here is the fallback
+(function (page) {
+  var last = null; try { last = localStorage.getItem('appv'); } catch (e) {}
+  function go(v) {
+    window.APPV = v; try { localStorage.setItem('appv', v); } catch (e) {}
+    var s = document.createElement('script'); s.type = 'module'; s.src = 'js/' + page + '.js?v=' + encodeURIComponent(v); document.body.append(s);
+  }
+  fetch('version.txt', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
+    .then(function (t) { go(t.trim()); }, function () { go(last || '0'); });
+})('app');
 </script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});</script>
 </body>
 </html>

@@ -1,88 +1,28 @@
-import { align } from './align.js?v=17';
-import { BY_CLIP, BY_LABEL } from './levels.js?v=3';
-import { unmuteIOS } from './unmute.js?v=3';
-import { kokoroPhonemes } from './kphon.js?v=4';
+// Every module is loaded with the same ?v= as this file (= version.txt), so one version bump updates them all.
+const AV = new URL(import.meta.url).searchParams.get('v') || '0';
+const [{ align, ipaToUnits }, { BY_CLIP, BY_LABEL }, { kokoroPhonemes }, { chunksOf, syllablesOf }, A] = await Promise.all([
+  import(`./align.js?v=${AV}`), import(`./levels.js?v=${AV}`), import(`./kphon.js?v=${AV}`), import(`./syl.js?v=${AV}`), import(`./audio.js?v=${AV}`),
+]);
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '65'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+const { sleep, store, IS_MOBILE } = A;
 
-let DICT = null;
-const dictReady = fetch(`data/words.json?v=${AV}`).then(r => r.json()).then(d => (DICT = d));
+// the dictionary of ~9,100 words with recordings; if it fails to load, lookups still work from the
+// shards and the in-browser analysis, and the next lookup tries the dictionary again
+let DICT = null, dictP = null;
+function loadDict() {
+  return (dictP ||= fetch(`data/words.json?v=${AV}`)
+    .then(r => { if (!r.ok) throw new Error(`words.json ${r.status}`); return r.json(); })
+    .then(d => (DICT = d))
+    .catch(e => { console.error(e); dictP = null; return null; }));
+}
+loadDict();
 
-// ---------------- audio ----------------
-// iOS: the AudioContext must be created/resumed synchronously inside a tap, and
-// Web Audio is silenced by the ring/silent switch unless the session is "playback".
-try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-let ctx;
-const bufCache = new Map();
-function audioCtx() {
-  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-  return ctx;
-}
-
-// iPhone: after the screen has been locked the old AudioContext can stay "interrupted" and play nothing.
-// Drop it when the page comes back (or when a tap finds it stuck); the next tap makes a fresh one.
-function resetAudio() { try { ctx?.close(); } catch {} ctx = null; bufCache.clear(); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) resetAudio(); });   // even a "running" context can be mute after a lock
-window.addEventListener('pageshow', e => { if (e.persisted) resetAudio(); });
-// switching pages: release this page's audio, or iPad runs out of audio contexts after a few round trips
-window.addEventListener('pagehide', () => { try { speechSynthesis.cancel(); } catch {} resetAudio(); });
-let speechUnlocked = false;
-function unlockAudio() {           // call at the very start of every tap handler
-  unmuteIOS();
-  if (!speechUnlocked && 'speechSynthesis' in window) {
-    speechUnlocked = true;
-    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); speechSynthesis.getVoices(); } catch {}
-  }
-  if (ctx && ctx.state === 'interrupted') resetAudio();
-  const c = audioCtx();
-  if (c.state !== 'running') c.resume();
-  const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
-  s.buffer = b; s.connect(c.destination); s.start(0);
-}
-const decodeBuf = b => new Promise((res, rej) => {
-  const t = setTimeout(() => rej(new Error('decode timeout')), 3000);
-  audioCtx().decodeAudioData(b, x => { clearTimeout(t); res(x); }, e => { clearTimeout(t); rej(e); });
-});
-async function loadBuffer(url) {
-  if (bufCache.has(url)) return bufCache.get(url);
-  const p = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); })
-    .then(b => decodeBuf(b.slice(0)).catch(() => { resetAudio(); audioCtx().resume(); return decodeBuf(b); }));   // a stuck context: start over once
-  bufCache.set(url, p);
-  p.catch(() => bufCache.delete(url));
-  return p;
-}
-const phonemeBuffer = id => loadBuffer(`audio/phonemes/${id}.mp3?v=${AV}`);
-let current = null; // currently playing source
-// iPhone turns other sound down for a few seconds whenever its speech voice has been used;
-// during that time the phoneme clips go through a booster (gain + limiter) so they stay audible
-const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let lastSpeech = 0, booster = null;
-function outNode(c) {
-  return c.destination;   // booster off: it amplified recording noise (heard on iPad); Kokoro is the iPhone/iPad default now
-  if (!IS_IOS || Date.now() - lastSpeech > 3500) return c.destination;
-  if (!booster) {
-    const comp = c.createDynamicsCompressor();
-    comp.threshold.value = -20; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.1;
-    booster = c.createGain(); booster.gain.value = 5; booster.connect(comp); comp.connect(c.destination);
-  }
-  return booster;
-}
-function playBuffer(buf) {
-  return new Promise(res => {
-    const c = audioCtx();
-    if (c.state !== 'running') c.resume();
-    const src = c.createBufferSource();
-    src.buffer = buf; src.connect(outNode(c));
-    let done = false; const fin = () => { if (!done) { done = true; res(); } };
-    src.onended = fin; current = src; src.start();
-    setTimeout(fin, buf.duration * 1000 + 400);   // never hang if onended doesn't fire
-  });
-}
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const phonemeBuffer = id => A.loadBuffer(`audio/phonemes/${id}.mp3?v=${AV}`);
+const wordUrl = w => `audio/words/${w}.mp3?v=${AV}`;
 
 // ---------- in-browser TTS for words that are not pre-generated ----------
 let ttsPromise = null, phonemizePromise = null;
@@ -116,17 +56,7 @@ function getTTS() {
 // word out right after the prefix, exactly like tools/cutter.py does for the pre-made files.
 const FRIC = new Set(['s', 'f', 'θ', 'ʃ', 'z', 'ʒ', 'v', 'ð', 'tʃ', 'dʒ']);
 const STOPS = new Set(['p', 'b', 't', 'd', 'k', 'ɡ', 'tʃ', 'dʒ']);
-const FRIC_END = new Set(['s', 'z', 'ʃ', 'ʒ', 'f', 'v', 'θ', 'ð', 'tʃ', 'dʒ']);
 function lastUnit(ph) { const s = ph.replace(/[ˈˌː]/g, ''); return ['tʃ', 'dʒ'].includes(s.slice(-2)) ? s.slice(-2) : s.slice(-1); }
-// throw-away word after the target, so the voice ends the word cleanly (no trailing "uh")
-function suffixFor(ph) { return FRIC_END.has(lastUnit(ph)) ? ' pˈɒt' : ' sˈəʊ'; }
-function suffixStart(pat, lu) {
-  const v = runsOf(pat, '#', 8); const lastV = v.length ? v[v.length - 1][0] : pat.length;
-  if (FRIC_END.has(lu)) { const g = runsOf(pat.slice(0, lastV), '\\.', 2); return g.length ? g[g.length - 1][0] + 1 : lastV; }
-  const r = runsOf(pat.slice(0, lastV), 'S', 4);
-  if (!r.length) return lastV;
-  return r[r.length - 1][0] + (STOPS.has(lu) ? 3 : 0);
-}
 function firstUnit(ph) { const s = ph.replace(/[ˈˌ]/g, ''); return ['tʃ', 'dʒ'].includes(s.slice(0, 2)) ? s.slice(0, 2) : s[0]; }
 function frameClasses(a, H) {
   const n = Math.floor(a.length / H); let pat = ''; const rms = [];
@@ -179,16 +109,14 @@ async function synthWord(phonemes) {
   const raw = await tts.generate_from_ids(input_ids, { voice: VOICE, speed: SPEED });
   setStatus('');
   const data = cutWord(raw.audio, raw.sampling_rate, fu, lu);
-  const c = audioCtx();
+  const c = A.audioCtx();
   const buf = c.createBuffer(1, data.length, raw.sampling_rate);
   buf.copyToChannel(data, 0);
   return buf;
 }
-
 // ---------------- state & rendering ----------------
 let entry = null; // { word, segs:[{text,label,clips,split,start}], phonemes, prerec, confident, tricky }
 let wordBuf = null;
-let playing = false;
 
 function setStatus(msg, frac) {
   const el = $('#status');
@@ -205,29 +133,38 @@ function fromCompact(w, d) {
   };
 }
 
-// splits of ~52,000 more words (no recordings), in small files by their first two letters
+// splits of ~215,000 more words (no recordings), in small files by their first two letters
 const shardCache = new Map();
 async function shardEntry(w) {
   const key = w.slice(0, 2);
-  if (!shardCache.has(key)) shardCache.set(key, fetch(`data/w/${key}.json?v=${AV}`).then(r => r.ok ? r.json() : {}).catch(() => ({})));
-  return (await shardCache.get(key))[w] || null;
+  if (!shardCache.has(key)) {
+    const p = fetch(`data/w/${key}.json?v=${AV}`).then(r => r.ok ? r.json() : {});
+    shardCache.set(key, p);
+    p.catch(() => shardCache.delete(key));          // offline for a moment: try again next time
+  }
+  try { return (await shardCache.get(key))[w] || null; } catch { return null; }
 }
 function withTimeout(p, ms) {
   return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 }
 
+let lookupId = 0;   // a newer lookup wins, even if an older one finishes later
 async function lookup(raw) {
   const w = raw.toLowerCase().trim().replace(/[’']/g, '').replace(/[^a-z]/g, '');
   if (!w) return;
+  const my = ++lookupId;
   stop();
   setStatus('');
-  await dictReady;
-  wordBuf = null;
-  const shardHit = DICT[w] ? null : await shardEntry(w);
-  if (DICT[w]) {
-    entry = fromCompact(w, DICT[w]);
+  const dict = await loadDict();
+  if (my !== lookupId) return;
+  const hit = dict?.[w];
+  const shardHit = hit ? null : await shardEntry(w);
+  if (my !== lookupId) return;
+  let next;
+  if (hit) {
+    next = fromCompact(w, hit);
   } else if (shardHit) {
-    entry = fromCompact(w, shardHit); entry.prerec = false;
+    next = fromCompact(w, shardHit); next.prerec = false;
   } else {
     setStatus('分析發音中…');
     let ph;
@@ -236,51 +173,24 @@ async function lookup(raw) {
       ph = await withTimeout(kokoroPhonemes(phonemize, w), 8000);
     } catch (e) {
       console.error(e);
-      setStatus('這個字不在字庫裡，而這個裝置無法即時分析，請換一個字試試。'); $('#card').hidden = true; return;
+      if (my !== lookupId) return;
+      setStatus(dict ? '這個字不在字庫裡，而這個裝置無法即時分析，請換一個字試試。' : '字庫載入失敗，請檢查網路後再試一次。');
+      $('#card').hidden = true; entry = null; return;
     }
+    if (my !== lookupId) return;
     const r = align(w, ph);
     setStatus('');
-    if (!r) { setStatus('抱歉，這個字無法拆解，請確認拼字。'); $('#card').hidden = true; return; }
-    entry = { word: w, phonemes: ph, prerec: false, confident: r.confident, tricky: !!r.tricky,
+    if (!r) { setStatus('抱歉，這個字無法拆解，請確認拼字。'); $('#card').hidden = true; entry = null; return; }
+    next = { word: w, phonemes: ph, prerec: false, confident: r.confident, tricky: !!r.tricky,
       segs: r.segments.map(s => ({ text: s.text, label: s.label, clips: s.clips, split: s.split, start: s.start })) };
   }
+  stop();
+  entry = next; wordBuf = null;
   render();
   history.replaceState(null, '', `#${w}`);
   // warm up audio
   entry.segs.forEach(s => s.clips.forEach(c => phonemeBuffer(c).catch(() => {})));
-  if (entry.prerec && useKokoro()) loadBuffer(`audio/words/${w}.mp3?v=${AV}`).catch(() => {});
-}
-
-// ---- syllables (optional display): boundaries are placed only between graphemes, never inside one ----
-const V_CLIPS = new Set(['a','e','i','o','u','uh','ai','ee','igh','oa','oo_s','oo_l','ar','or','ur','ow','oi','eer','air','yoo','yoor','oor','ul','chu']);
-const SHORT = new Set(['a','e','i','o','u']);
-const ONSETS = new Set(['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sc','sk','sl','sm','sn','sp','st','sw','tr','tw','thr','str','spl','spr','scr','squ','shr','sq','sch','chr','phr','wh','qu','dw','tw','kn','gn','wr']);
-function syllableStarts(chunks) {
-  const kind = ch => { const s = entry.segs[ch.k]; if (!s || !s.clips.length || (ch.split && ch.start !== s.start)) return 'S'; return s.clips.some(c => V_CLIPS.has(c)) ? 'V' : 'C'; };
-  const ks = chunks.map(kind), starts = new Set();
-  const vs = ks.map((k, i) => k === 'V' ? i : -1).filter(i => i >= 0);
-  for (let n = 0; n + 1 < vs.length; n++) {
-    const a = vs[n], b = vs[n + 1];
-    const cons = []; for (let i = a + 1; i < b; i++) if (ks[i] === 'C') cons.push(i);
-    let first;
-    const sa = entry.segs[chunks[a].k], short = sa.clips.length === 1 && SHORT.has(sa.clips[0]) && sa.split == null;
-    const toNext = i => /^(ti|si|ci|ssi|sci|ssu|ture|tu|su)$/.test(entry.segs[chunks[i].k].text);   // -tion, -sion, -ture start a syllable
-    if (!cons.length) first = b;
-    else if (toNext(cons[cons.length - 1]) && cons.length === 1) first = cons[0];
-    else if (cons.length === 1) {
-      first = short ? b : cons[0];                     // lem-on, butt-er, but ro-bot, ta-ble
-      if (short) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') { first = i + 1; }
-    } else {
-      let j = 1;
-      for (let t = 2; t <= cons.length - (short ? 1 : 0); t++) {      // after a short vowel, one consonant stays: mis-take, fan-tas-tic
-        const letters = cons.slice(-t).map(i => entry.segs[chunks[i].k].text).join('');
-        if (ONSETS.has(letters)) j = t;
-      }
-      first = cons[cons.length - j];                   // rain-bow, fan-tas-tic, but ex-tra
-    }
-    starts.add(chunks[first].start);
-  }
-  return starts;
+  if (entry.prerec && A.useKokoro()) A.loadBuffer(wordUrl(w)).catch(() => {});
 }
 
 // the Level (Floppy's Phonics stage colour) of a grapheme with its sound, as on the Alphabetic Code chart
@@ -293,32 +203,11 @@ function render() {
   const w = entry.word;
   const box = $('#word');
   box.innerHTML = '';
-  // chunks: every non-split grapheme (contiguous letters, underlined) and the vowel of a split digraph;
-  // a split digraph's 'e' is its own chunk unless it is shared with a preceding c/g (…a-e n ge)
-  const covered = new Array(w.length).fill(false);
-  const chunks = [];
-  entry.segs.forEach((s, k) => {
-    if (s.split != null) { chunks.push({ k, start: s.start, end: s.start + 1, split: true }); covered[s.start] = true; }
-    else { chunks.push({ k, start: s.start, end: s.start + s.text.length }); for (let i = s.start; i < s.start + s.text.length; i++) covered[i] = true; }
-  });
-  entry.segs.forEach((s, k) => { if (s.split != null && !covered[s.split]) { chunks.push({ k, start: s.split, end: s.split + 1, split: true }); covered[s.split] = true; } });
-  for (let i = 0; i < w.length; i++) if (!covered[i]) chunks.push({ k: -1, start: i, end: i + 1 });
-  chunks.sort((x, y) => x.start - y.start);
-
+  const chunks = chunksOf(w, entry.segs);
+  const al = entry.phonemes ? align(w, entry.phonemes) : null;
   let sylStarts = new Set();
-  try { sylStarts = syllableStarts(chunks); } catch {}
-  // syllables: letter ranges, their segments and their sound (IPA from the aligner's units)
   entry.syl = [];
-  try {
-    const bounds = [0, ...[...sylStarts].sort((a, b) => a - b), w.length];
-    const al = entry.phonemes ? align(w, entry.phonemes) : null;
-    for (let i = 0; i + 1 < bounds.length; i++) {
-      const a = bounds[i], b = bounds[i + 1];
-      const ks = entry.segs.map((sg, k) => sg.start >= a && sg.start < b ? k : -1).filter(k => k >= 0);
-      const ipa = al ? al.segments.filter(sg => sg.start >= a && sg.start < b).flatMap(sg => sg.units).join('') : '';
-      entry.syl.push({ a, b, ks, ipa });
-    }
-  } catch { entry.syl = []; }
+  try { ({ starts: sylStarts, syl: entry.syl } = syllablesOf(w, entry.segs, al, entry.phonemes, ipaToUnits)); } catch (e) { console.error(e); }
   const letterEl = new Array(w.length);
   const segEls = entry.segs.map(() => []);
   for (const ch of chunks) {
@@ -353,7 +242,7 @@ function render() {
   const note = [];
   if (entry.tricky) note.push('<span class="tag">Tricky word</span>常用但拼法特殊的字，需特別記住');
   if (!entry.confident) note.push('<span class="warn">⚠ 這個字的拆法可能不完全符合規則，僅供參考</span>');
-  if (useKokoro() && !entry.prerec) note.push(IS_MOBILE ? '此字的整字發音使用裝置內建的英式語音' : '此字的整字發音由瀏覽器即時產生');
+  if (A.useKokoro() && !entry.prerec) note.push(IS_MOBILE ? '此字的整字發音使用裝置內建的英式語音' : '此字的整字發音由瀏覽器即時產生');
   $('#note').innerHTML = note.join('　');
 }
 
@@ -391,11 +280,11 @@ function drawArcs(svg) {
   const fs = parseFloat(getComputedStyle(box).fontSize);
   entry.segs.forEach((s, k) => {
     if (s.split == null) return;
-    const A = entry.letterEl[s.start], B = entry.letterEl[s.split];
-    const a = A.getBoundingClientRect(), b = B.getBoundingClientRect();
+    const A_ = entry.letterEl[s.start], B_ = entry.letterEl[s.split];
+    const a = A_.getBoundingClientRect(), b = B_.getBoundingClientRect();
     const x1 = a.left + a.width / 2 - br.left, x2 = b.left + b.width / 2 - br.left;
     // ends just above the two letters; the top just clears the tallest letter in between
-    const endY = Math.min(glyphTop(A), glyphTop(B)) - br.top - fs * 0.11;
+    const endY = Math.min(glyphTop(A_), glyphTop(B_)) - br.top - fs * 0.11;
     let tallest = endY + fs * 0.11;
     for (let i = s.start + 1; i < s.split; i++) tallest = Math.min(tallest, glyphTop(entry.letterEl[i]) - br.top);
     const peakY = Math.min(endY - fs * 0.3, tallest - fs * 0.12);
@@ -419,119 +308,70 @@ function light(k, on) {
 }
 function lightAll(on) { entry.segs.forEach((_, k) => light(k, on)); }
 
-// iPhone/iPad (and other phones) cannot run the 90 MB voice model: use the device's own British voice there
-const IS_MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const SPEECH = { speech: true };
+// ---------------- the whole word ----------------
 // The whole word is spoken by the device's own British female voice (chosen in Settings, remembered).
 // 'kokoro' = the pre-recorded / in-browser AI voice, kept as an option.
-const FEMALE_GB = ['Serena', 'Kate', 'Stephanie', 'Martha', 'Sonia', 'Libby', 'Maisie', 'Abbi', 'Bella', 'Hollie', 'Olivia', 'Mia', 'Hazel', 'Susan', 'Google UK English Female', 'Fiona'];
-// iPhone Safari offers only these novelty voices besides Daniel; usable but robotic
-const ROBOT_F = ['Shelley', 'Sandy', 'Flo', 'Grandma'], ROBOT_M = ['Rocko', 'Eddy', 'Reed', 'Grandpa'];
-const has = (list, v) => list.some(n => v.name.includes(n));
-const MALE_GB = ['Daniel', 'Arthur', 'Oliver', 'Jamie', 'George', 'Ryan', 'Thomas', 'Alfie', 'Elliot', 'Ethan', 'Noah', 'Google UK English Male'];
-function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } }
-// Only female voices are offered (never a male voice, even if nothing extra was downloaded):
-// British female voices first; if a device has none, a female English voice of another accent.
-const OTHER_F = ['Moira', 'Karen', 'Tessa', 'Samantha', 'Catherine', 'Veena', 'Zira', 'Aria', 'Jenny', 'Ava', 'Allison', 'Victoria', 'Google US English'];
-function gbVoices() {
-  if (!('speechSynthesis' in window)) return [];
-  const all = speechSynthesis.getVoices();
-  const rank = v => {
-    const f = FEMALE_GB.findIndex(n => v.name.includes(n));
-    const quality = /Enhanced|Premium|Natural|Online|高品質|增強/i.test(v.name + ' ' + v.voiceURI) ? 0 : 1;
-    return (f >= 0 ? 0 : 1) * 100 + quality * 50 + (f >= 0 ? f : 40);
-  };
-  const gb = all.filter(v => /^en[-_]GB/i.test(v.lang) && (has(FEMALE_GB, v) || has(ROBOT_F, v))).sort((a, b) => rank(a) - rank(b));
-  if (gb.length) return gb;
-  return all.filter(v => /^en/i.test(v.lang) && has(OTHER_F, v));
-}
-function chosenVoice() {
-  const vs = gbVoices(), want = store('wordVoice');
-  return vs.find(v => v.voiceURI === want) || vs[0] || null;
-}
-// no natural British female voice here (e.g. iPhone Safari, which does not hand Kate/Serena to web pages):
-// default to the recorded Kokoro voice
-const goodFemale = () => gbVoices().some(v => has(FEMALE_GB, v) && /^en[-_]GB/i.test(v.lang));
-const useKokoro = () => { const w = store('wordVoice'); return w === 'kokoro' || (!w && !goodFemale()); };
+// iPhone/iPad (and other phones) cannot run the 90 MB voice model: they use the device's voice for unrecorded words.
+const SPEECH = { speech: true };
 async function getWordBuffer() {
   if (wordBuf) return wordBuf;
-  // no British voice on this device: use the recording where there is one, rather than an American voice
-  if (!useKokoro() && gbVoices().length) wordBuf = SPEECH;
-  else if (entry.prerec) wordBuf = await loadBuffer(`audio/words/${entry.word}.mp3?v=${AV}`);
-  else if (IS_MOBILE || !entry.phonemes) wordBuf = SPEECH;
+  const w = entry;
+  let b;
+  // a device voice that was chosen (or found) is used; otherwise the recording where there is one, rather than an American voice
+  if (!A.useKokoro() && A.chosenVoice()) b = SPEECH;
+  else if (w.prerec) b = await A.loadBuffer(wordUrl(w.word));
+  else if (IS_MOBILE || !w.phonemes) b = SPEECH;
   else {
-    try { wordBuf = await withTimeout(synthWord(entry.phonemes), 120000); }
-    catch (e) { console.error(e); setStatus(''); wordBuf = SPEECH; }
+    try { b = await withTimeout(synthWord(w.phonemes), 120000); }
+    catch (e) { console.error(e); setStatus(''); b = SPEECH; }
   }
-  return wordBuf;
-}
-// iPhone loads its voice list late; without a voice set it falls back to its default British voice (Daniel, male)
-function voicesReady(ms = 1500) {
-  return new Promise(res => {
-    if (speechSynthesis.getVoices().length) return res();
-    const t = setTimeout(res, ms);
-    speechSynthesis.addEventListener?.('voiceschanged', () => { clearTimeout(t); res(); }, { once: true });
-  });
-}
-async function speakWord(word) {
-  if (!('speechSynthesis' in window)) return;
-  const busy = speechSynthesis.speaking || speechSynthesis.pending;
-  speechSynthesis.cancel();
-  await voicesReady();
-  if (busy) await new Promise(r => setTimeout(r, 60));   // Safari drops the chosen voice when speaking right after cancel
-  return new Promise(res => {
-    const u = new SpeechSynthesisUtterance(word);
-    const v = chosenVoice();
-    if (!v) return res();   // no female voice on this device: stay silent rather than use a male one
-    u.voice = v; u.lang = v.lang;
-    u.rate = 0.85;
-    showVoice(v);
-    let done = false; const fin = () => { lastSpeech = Date.now(); if (!done) { done = true; res(); } };
-    u.onend = fin; u.onerror = fin;
-    lastSpeech = Date.now(); speechSynthesis.speak(u);
-    setTimeout(fin, 4000);
-  });
+  if (w === entry) wordBuf = b;
+  return b;
 }
 function showVoice(v) {
-  const n = $('#voiceNote'); if (!n || useKokoro()) return;
-  n.textContent = v ? `目前使用：${v.name}｜找到的英國腔語音：${gbVoices().map(x => x.name + (/enhanced|premium/i.test(x.voiceURI) ? '★' : '')).join('、')}` : '找不到英國腔語音，正在用系統預設聲音。';
+  const n = $('#voiceNote'); if (!n || A.useKokoro()) return;
+  n.textContent = v ? `目前使用：${v.name}｜找到的英國腔語音：${A.gbVoices().map(x => x.name + (/enhanced|premium/i.test(x.voiceURI) ? '★' : '')).join('、')}` : '找不到英國腔語音，正在用系統預設聲音。';
+}
+const NO_VOICE = '這台裝置找不到可用的英國女聲，這個字無法唸出整字。可在「設定 → 整字聲音」選擇裝置上的其他語音。';
+// plays the whole word; false when it could not be said
+async function playWord(wb) {
+  if (wb !== SPEECH) { await A.playBuffer(wb); return true; }
+  const v = await A.speak(entry.word);
+  if (v) { showVoice(v); if ($('#status').textContent === NO_VOICE) setStatus(''); } else setStatus(NO_VOICE);
+  return !!v;
 }
 // Settings: the voice menu
 function fillVoiceMenu() {
   const sel = $('#voice'); if (!sel) return;
-  const vs = gbVoices(), want = store('wordVoice');
+  const vs = A.gbVoices(), unk = A.unknownGbVoices();
   sel.innerHTML = '';
   for (const v of vs) {
-    const tag = has(ROBOT_F, v) ? '（女聲・機器音）' : /^en[-_]GB/i.test(v.lang) ? '（英國女聲）' : '（女聲・非英國腔）';
-    const o = new Option(v.name + tag, v.voiceURI);
-    sel.append(o);
+    const tag = A.isRobot(v) ? '（女聲・機器音）' : /^en[-_]GB/i.test(v.lang) ? '（英國女聲）' : '（女聲・非英國腔）';
+    sel.append(new Option(v.name + tag, v.voiceURI));
   }
+  for (const v of unk) sel.append(new Option(v.name + '（英國腔・裝置未標示男女聲）', v.voiceURI));
   sel.append(new Option('AI 英國女聲 Kokoro（常用字預錄）', 'kokoro'));
-  const cur = useKokoro() ? 'kokoro' : (chosenVoice()?.voiceURI || 'kokoro');
-  sel.value = cur;
-  if (useKokoro()) $('#voiceNote').textContent = '常用字用錄好的英國女聲；字庫外的字改用：' + (chosenVoice()?.name || '系統預設聲音');
-  else if (vs.length) showVoice(chosenVoice());
-  else $('#voiceNote').textContent = '這個裝置沒有英國腔語音，請在系統設定中下載（iPhone：設定 → 輔助使用 → 語音內容 → 聲音 → 英文）。';
+  sel.value = A.useKokoro() ? 'kokoro' : (A.chosenVoice()?.voiceURI || 'kokoro');
+  if (A.useKokoro()) $('#voiceNote').textContent = '常用字用錄好的英國女聲；字庫外的字改用：' + (A.chosenVoice()?.name || '（無可用的女聲：' + A.NO_VOICE_HELP + '）');
+  else if (vs.length || unk.length) showVoice(A.chosenVoice());
+  else $('#voiceNote').textContent = '這個裝置沒有英國腔語音。' + A.NO_VOICE_HELP;
 }
 if ('speechSynthesis' in window) { fillVoiceMenu(); speechSynthesis.addEventListener?.('voiceschanged', fillVoiceMenu); }
-function playWord(wb) { return wb === SPEECH ? speakWord(entry.word) : playBuffer(wb); }
 
 let runId = 0;
 function stop() {
   runId++;
-  try { current?.stop(); } catch {}
-  try { if ('speechSynthesis' in window && speechSynthesis.speaking) speechSynthesis.cancel(); } catch {}
-  current = null;
+  A.stopSound();
   if (entry?.segEls) lightAll(false);
-  playing = false; $('#play').disabled = false;
+  $('#play').disabled = false;
 }
 
 async function playAll() {
-  unlockAudio();
+  A.unlockAudio();
   if (!entry) return;
   stop();
   const my = ++runId;
-  playing = true; $('#play').disabled = true;
+  $('#play').disabled = true;
   const gap = +$('#gap').value;
   try {
     const wordP = getWordBuffer().catch(e => { console.error(e); return null; }); // may download model
@@ -542,7 +382,7 @@ async function playAll() {
     for (let k = 0; k < entry.segs.length; k++) {
       if (!bufs[k].length) continue; // silent letters
       light(k, true);
-      for (const b of bufs[k]) { await playBuffer(b); if (my !== runId) return; }
+      for (const b of bufs[k]) { await A.playBuffer(b); if (my !== runId) return; }
       await sleep(Math.min(250, gap / 2));
       if (my !== runId) return;
       light(k, false);
@@ -559,29 +399,29 @@ async function playAll() {
   } catch (e) {
     console.error(e); setStatus('發音載入失敗，請檢查網路後再試一次。');
   } finally {
-    if (my === runId) { playing = false; $('#play').disabled = false; }
+    if (my === runId) $('#play').disabled = false;
   }
 }
 
 // a syllable said on its own (recorded with the same British voice); otherwise its phonemes run together
 let sylMap = null;
-const getSylMap = () => (sylMap ||= fetch(`data/syl.json?v=${AV}`).then(r => r.json()).catch(() => ({})));
+const getSylMap = () => (sylMap ||= fetch(`data/syl.json?v=${AV}`).then(r => r.json()).catch(() => { sylMap = null; return {}; }));
 async function playSyllable(i) {
-  unlockAudio();
+  A.unlockAudio();
   const sy = entry.syl[i]; if (!sy) return;
-  stop(); const my = ++runId; playing = true;
+  stop(); const my = ++runId;
   sy.ks.forEach(k => light(k, true));
   try {
     const id = (await getSylMap())[sy.ipa];
-    if (id != null) await playBuffer(await loadBuffer(`audio/syl/${id}.mp3?v=${AV}`));
-    else for (const k of sy.ks) for (const c of entry.segs[k].clips) { if (my !== runId) return; await playBuffer(await phonemeBuffer(c)); }
+    if (id != null) await A.playBuffer(await A.loadBuffer(`audio/syl/${id}.mp3?v=${AV}`));
+    else for (const k of sy.ks) for (const c of entry.segs[k].clips) { if (my !== runId) return; await A.playBuffer(await phonemeBuffer(c)); }
     await sleep(250);
   } catch (e) { console.error(e); }
-  finally { if (my === runId) { lightAll(false); playing = false; } }
+  finally { if (my === runId) lightAll(false); }
 }
 
 async function playSegment(k) {
-  unlockAudio();
+  A.unlockAudio();
   const s = entry.segs[k];
   if (!s.clips.length) return;
   stop();
@@ -589,32 +429,35 @@ async function playSegment(k) {
   light(k, true);
   try {
     const bufs = await Promise.all(s.clips.map(phonemeBuffer));
-    for (const b of bufs) { if (my !== runId) return; await playBuffer(b); }
+    for (const b of bufs) { if (my !== runId) return; await A.playBuffer(b); }
     await sleep(150);
-  } finally { if (my === runId) light(k, false); }
+  } catch (e) { console.error(e); setStatus('發音載入失敗，請再試一次。'); }
+  finally { if (my === runId) light(k, false); }
 }
 
 async function playWordOnly(keepLit) {
-  unlockAudio();
+  A.unlockAudio();
   if (!entry) return;
-  stop(); const my = ++runId; playing = true;
+  stop(); const my = ++runId;
   if (keepLit === true) lightAll(true);             // after a swipe: stay lit until the word has been said
-  try { const b = await getWordBuffer(); lightAll(true); await playWord(b); await sleep(300); }
+  try { const b = await getWordBuffer(); if (my !== runId) return; lightAll(true); await playWord(b); await sleep(300); }
   catch (e) { console.error(e); setStatus('發音載入失敗，請再試一次。'); }
-  finally { if (my === runId) { lightAll(false); playing = false; } }
+  finally { if (my === runId) lightAll(false); }
 }
 
 // ---------------- UI wiring ----------------
+const q = $('#q');
 $('#search').addEventListener('submit', e => {
-  e.preventDefault(); unlockAudio(); lookup($('#q').value);
-  $('#q').select();                       // stay in the box: typing the next word replaces this one
+  e.preventDefault(); A.unlockAudio(); lookup(q.value);
+  q.select();                             // stay in the box: typing the next word replaces this one
 });
-// tapping / clicking the box clears it, ready for the next word (the word shown below stays)
-$('#q').addEventListener('pointerdown', () => { $('#q').value = ''; });
+// a finger tap on the box clears it, ready for the next word (the word shown below stays);
+// a mouse click only places the cursor, so a typo can be corrected
+q.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') q.value = ''; });
 $('#play').addEventListener('click', playAll);
 $('#playWord').addEventListener('click', playWordOnly);
 $('#gap').addEventListener('input', e => { $('#gapv').textContent = (e.target.value / 1000).toFixed(2) + ' 秒'; });
-$('#voice')?.addEventListener('change', e => { store('wordVoice', e.target.value); wordBuf = null; unlockAudio(); if (entry) playWordOnly(); });
+$('#voice')?.addEventListener('change', e => { store('wordVoice', e.target.value); wordBuf = null; A.unlockAudio(); fillVoiceMenu(); if (entry) playWordOnly(); });
 $('#showLabels').addEventListener('change', e => $('#word').classList.toggle('hide-labels', !e.target.checked));
 // Level colours (as on the phoneme chart): off by default, remembered
 { const on = store('colorLv') === '1'; $('#colorLv').checked = on; $('#card').classList.toggle('color-lv', on); }
@@ -623,14 +466,17 @@ $('#colorLv').addEventListener('change', e => { store('colorLv', e.target.checke
 { const on = store('showSyl') === '1'; $('#showSyl').checked = on; $('#word').classList.toggle('show-syl', on); }
 $('#showSyl').addEventListener('change', e => { store('showSyl', e.target.checked ? '1' : '0'); $('#word').classList.toggle('show-syl', e.target.checked); if (entry) requestAnimationFrame(layoutWord); });
 document.addEventListener('keydown', e => {
-  const q = $('#q'), inBox = document.activeElement === q;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  // space plays the word (in the box too, while it still holds the word just looked up)
-  if (e.key === ' ' && entry && (!inBox || q.value.trim().toLowerCase() === entry.word)) { e.preventDefault(); playAll(); return; }
+  const t = e.target, inBox = t === q;
+  // the settings (checkboxes, slider, voice menu, "設定") keep their own keys
+  if (!inBox && t.closest?.('input, select, textarea, summary, [contenteditable]')) return;
+  const onButton = !inBox && !!t.closest?.('button');
+  // space plays the word (in the box too, while it still holds the word just looked up); on a button it presses the button
+  if (e.key === ' ' && entry && !onButton && (!inBox || q.value.trim().toLowerCase() === entry.word)) { e.preventDefault(); playAll(); return; }
   if (inBox) return;
   if (/^[a-zA-Z]$/.test(e.key)) {          // typing anywhere starts a new word in the box
     e.preventDefault(); q.value = e.key; q.focus(); q.setSelectionRange(1, 1);
-  } else if (e.key === 'Backspace' || e.key === 'Enter') { q.focus(); q.select(); if (e.key === 'Backspace') e.preventDefault(); }
+  } else if (e.key === 'Backspace' || (e.key === 'Enter' && !onButton)) { q.focus(); q.select(); if (e.key === 'Backspace') e.preventDefault(); }
 });
 
 // ---------------- pointing with a finger ----------------
@@ -663,7 +509,7 @@ function onPoint(e) {
 const wordBox = $('#word');
 wordBox.addEventListener('pointerdown', e => {
   if (!entry) return;
-  unlockAudio();
+  A.unlockAudio();
   drag = { last: null, lastT: 0, fast: false, seen: new Set(), timer: 0, pending: null };
   try { wordBox.setPointerCapture(e.pointerId); } catch {}
   onPoint(e);
@@ -673,6 +519,7 @@ function endPoint() {
   if (!drag) return;
   const d = drag; drag = null;
   clearTimeout(d.timer);
+  if (!entry) return;
   const groups = entry.segs.filter(s => s.clips.length).length;
   // with syllable marks on: a swipe over one syllable says that syllable; over two or more, the whole word
   if (d.fast && wordBox.classList.contains('show-syl') && entry.syl?.length > 1) {
@@ -687,6 +534,8 @@ function endPoint() {
 wordBox.addEventListener('pointerup', endPoint);
 wordBox.addEventListener('pointercancel', endPoint);
 
-window.addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (h && h !== entry?.word) { $('#q').value = h; lookup(h); } });
-const initial = decodeURIComponent(location.hash.slice(1));
-if (initial) { $('#q').value = initial; lookup(initial); }
+// the word in the address (…/phonics/#knight); a malformed address is ignored rather than stopping the page
+function hashWord() { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } }
+window.addEventListener('hashchange', () => { const h = hashWord(); if (h && h !== entry?.word) { q.value = h; lookup(h); } });
+const initial = hashWord();
+if (initial) { q.value = initial; lookup(initial); }

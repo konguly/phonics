@@ -16,126 +16,19 @@
   <p class="small">依 Floppy's Phonics 教材的 Stage 1+ 到 Stage 5 分組並標色。點卡片：先聽音素，再聽關鍵字。音素為本站作者親自錄製；關鍵字用和查單字頁相同的整字聲音（可在查單字頁的「設定」中更換）。</p>
   <div id="groups"></div>
 </main>
-<script type="module">
-// Floppy's Phonics Sounds and Letters order and colours: [grapheme, clip, sound, keyword]
-const G = [
- ['Stage 1+ 紫色音', 'purple', [['s','s','/s/','sun'],['a','a','/a/','apple'],['t','t','/t/','teddy'],['p','p','/p/','pan'],['i','i','/i/','insect'],['n','n','/n/','net'],['m','m','/m/','man'],['d','d','/d/','dog'],['g','g','/g/','gate'],['o','o','/o/','octopus'],['c','k','/k/','cat'],['k','k','/k/','key'],['ck','k','/k/','duck'],['e','e','/e/','egg'],['u','u','/u/','umbrella'],['r','r','/r/','rabbit'],['h','h','/h/','hat'],['b','b','/b/','bone'],['f','f','/f/','fish'],['ff','f','/f/','cuff'],['l','l','/l/','lion'],['ll','l','/l/','hill'],['le','ul','/ul/','bottle'],['ss','s','/s/','dress']]],
- ['Stage 2 綠色音', 'green', [['j','j','/j/','jug'],['v','v','/v/','van'],['w','w','/w/','web'],['x','ks','/ks/','fox'],['y','y','/y/','yo-yo'],['z','z','/z/','zip'],['zz','z','/z/','buzz'],['qu','kw','/kw/','queen'],['ch','ch','/ch/','chick'],['sh','sh','/sh/','ship'],['th','th','/th/','thumb'],['th','dh','/th/ (voiced)','this'],['ng','ng','/ng/','ring'],['dge','j','/j/','bridge'],['ve','v','/v/','gloves'],['wh','w','/w/','wheel'],['cks','ks','/ks/','ducks'],['tch','ch','/ch/','hatch'],['nk','ngk','/ngk/','ink']]],
- ['Stage 3 藍色音', 'blue', [['ai','ai','/ai/','aim'],['ee','ee','/ee/','eel'],['igh','igh','/igh/','knight'],['oa','oa','/oa/','goat'],['oo','oo_s','/oo/ (short)','cook'],['oo','oo_l','/oo/ (long)','spoon'],['ar','ar','/ar/','arm'],['or','or','/or/','fork'],['ur','ur','/ur/','purse'],['ow','ow','/ow/','owl'],['oi','oi','/oi/','oil'],['ear','eer','/eer/','ear'],['air','air','/air/','hair'],['er','ur','/ur/','herbs'],['er','uh','/u/ (schwa)','builder'],['ue','yoo','/yoo/','rescue'],['ue','oo_l','/oo/','glue'],['ure','yoor','/yoor/','pure'],['ture','chu','/chu/','picture']]],
- ['Stage 4 紅色音', 'red', [['ay','ai','/ai/','tray'],['oy','oi','/oi/','boy'],['ea','ee','/ee/','eat'],['ie','igh','/igh/','pie'],['ow','oa','/oa/','bow'],['ew','yoo','/yoo/','newspaper'],['ew','oo_l','/oo/','screw'],['ou','ow','/ow/','mouth'],['ir','ur','/ur/','bird'],['aw','or','/or/','yawn'],['eer','eer','/eer/','deer'],['are','air','/air/','scarecrow'],['ce','s','/s/','dance'],['ea','e','/e/','bread'],['o','u','/u/','onion'],['ed','d','/d/','rained'],['ed','t','/t/','dropped'],]],
- ['Stage 5 黃色音', 'yellow', [['eigh','ai','/ai/','eight'],['ey','ai','/ai/','grey'],['a-e','ai','/ai/','cake'],['a','ai','/ai/','table'],['ae','ai','/ai/','sundae'],['ea','ai','/ai/','break'],['y','ee','/ee/','happy'],['e','ee','/ee/','me'],['ey','ee','/ee/','donkey'],['ie','ee','/ee/','shield'],['e-e','ee','/ee/','compete'],['y','igh','/igh/','cry'],['i','igh','/igh/','find'],['i-e','igh','/igh/','ice'],['o','oa','/oa/','old'],['ou','oa','/oa/','shoulder'],['oe','oa','/oa/','toe'],['o-e','oa','/oa/','rose'],['ough','oa','/oa/','dough'],['eau','oa','/oa/','plateau'],['se','s','/s/','house'],['ce','s','/s/','centipede'],['ci','s','/s/','circle'],['cy','s','/s/','bicycle'],['sc','s','/s/','scissors'],['st','s','/s/','whistle'],['ge','j','/j/','gentleman'],['gi','j','/j/','giraffe'],['gy','j','/j/','gym'],['ge','j','/j/','orange'],['el','ul','/ul/','parcel'],['al','ul','/ul/','hospital'],['il','ul','/ul/','pencil'],['u','yoo','/yoo/','uniform'],['u-e','yoo','/yoo/','cube'],['eu','yoo','/yoo/','feud'],['u-e','oo_l','/oo/','flute'],['o','oo_l','/oo/','move'],['ou','oo_l','/oo/','soup'],['ough','oo_l','/oo/','through'],['ui','oo_l','/oo/','fruit'],['u','oo_l','/oo/','super'],['ough','ow','/ow/','plough'],['our','or','/or/','four'],['au','or','/or/','laundry'],['al','or','/or/','walk'],['war','syl:1nb','/wor/','wardrobe'],['quar','syl:l2','/kwor/','quarter'],['ear','ur','/ur/','earth'],['wor','syl:1nt','/wur/','worm'],['ou','u','/u/','touch'],['our','uh','/u/ (schwa)','flavour'],['re','uh','/u/ (schwa)','centre'],['ough','uh','/u/ (schwa)','thorough'],['al','ar','/ar/','palm'],['a','ar','/ar/','father'],['s','zh','/zh/','treasure'],['si','zh','/zh/','television'],['ge','zh','/zh/','collage'],['u','w','/w/','penguin'],['ph','f','/f/','phone'],['gh','f','/f/','cough'],['ch','ch','/ch/','chick'],['ch','sh','/sh/','chef'],['ch','k','/k/','school'],['ie','igh','/igh/','pie'],['ie','ee','/ee/','shield'],['ow','ow','/ow/','owl'],['ow','oa','/oa/','bow'],['a','a','/a/','apple'],['a','o','/o/','watch'],['a','or','/or/','salt'],['a','ai','/ai/','table'],['a','or','/or/','water'],['ch','sh','/sh/','chef'],['ti','sh','/sh/','potion'],['ci','sh','/sh/','musician'],['ssi','sh','/sh/','expression'],['sci','sh','/sh/','unconscious'],['gu','g','/g/','guitar'],['gue','g','/g/','catalogue'],['gh','g','/g/','gherkin'],['ere','eer','/eer/','sphere'],['ier','eer','/eer/','skier'],['ear','air','/air/','bear'],['ere','air','/air/','there'],['kn','n','/n/','knee'],['gn','n','/n/','gnaw'],['wr','r','/r/','wrist'],['rh','r','/r/','rhino'],['mb','m','/m/','lamb'],['mn','m','/m/','autumn'],['ch','k','/k/','school'],['qu','k','/k/','mosquito'],['que','k','/k/','cheque'],['ore','or','/or/','sore'],['oor','or','/or/','door'],['oar','or','/or/','oars'],['augh','or','/or/','caught'],['ough','or','/or/','bought']]],
- ['其他組合音', 'grey', [['x','gz','/gz/','exam'],['a','uh','/u/ (schwa)','banana']]],
-];
-try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-let ctx, current = null, run = 0, litEl = null;
-const AC = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
-import { unmuteIOS } from './js/unmute.js?v=3';
-
-// iPhone: after the screen has been locked the old AudioContext can stay "interrupted" and play nothing.
-// Drop it when the page comes back (or when a tap finds it stuck); the next tap makes a fresh one.
-function resetAudio() { try { ctx?.close(); } catch {} ctx = null; cache.clear(); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) resetAudio(); });   // even a "running" context can be mute after a lock
-window.addEventListener('pageshow', e => { if (e.persisted) resetAudio(); });
-// switching pages: release this page's audio, or iPad runs out of audio contexts after a few round trips
-window.addEventListener('pagehide', () => { try { speechSynthesis.cancel(); } catch {} resetAudio(); });
-// last resort, the same as switching pages: back from a screen lock of 20 s or more, reload this page (keeps its scroll)
-let hiddenAt = 0;
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) hiddenAt = Date.now();
-  else if (hiddenAt && Date.now() - hiddenAt > 20000) { try { sessionStorage.setItem('reloadY:' + location.pathname, String(scrollY)); } catch {} location.reload(); }
-});
-try { const k = 'reloadY:' + location.pathname, y = sessionStorage.getItem(k); if (y) { sessionStorage.removeItem(k); requestAnimationFrame(() => scrollTo(0, +y)); } } catch {}
-function unlock() { unmuteIOS(); if (ctx && ctx.state === 'interrupted') resetAudio(); if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
-const cache = new Map();
-const decode = b => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('decode timeout')), 3000); AC().decodeAudioData(b, x => { clearTimeout(t); res(x); }, e => { clearTimeout(t); rej(e); }); });
-const load = u => {
-  if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
-    .then(b => decode(b.slice(0)).catch(() => { resetAudio(); AC().resume(); return decode(b); })));   // a stuck context: start over once
-  const p = cache.get(u); p.catch(() => cache.delete(u)); return p;
-};
-// iPhone turns page sound down for a few seconds after its speech voice is used: boost the phoneme then
-const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let lastSpeech = 0, booster = null;
-function outNode(c) {
-  return c.destination;   // booster off: it amplified recording noise (heard on iPad); Kokoro is the iPhone/iPad default now
-  if (!IS_IOS || Date.now() - lastSpeech > 3500) return c.destination;
-  if (!booster) { const k = c.createDynamicsCompressor(); k.threshold.value = -20; k.knee.value = 6; k.ratio.value = 12; k.attack.value = 0.002; k.release.value = 0.1; booster = c.createGain(); booster.gain.value = 5; booster.connect(k); k.connect(c.destination); }
-  return booster;
-}
-const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; s.start(); setTimeout(f, b.duration * 1000 + 400); });
-// key words: the same British female voice of this device that the word page uses (Settings there)
-const FEMALE_GB = ['Serena','Kate','Stephanie','Martha','Sonia','Libby','Maisie','Abbi','Bella','Hollie','Olivia','Mia','Hazel','Susan','Google UK English Female','Fiona'];
-const ROBOT_F = ['Shelley','Sandy','Flo','Grandma'];
-const OTHER_F = ['Moira','Karen','Tessa','Samantha','Catherine','Veena','Zira','Aria','Jenny','Ava','Allison','Victoria','Google US English'];
-function kokoroMode() {
-  let want = null; try { want = localStorage.getItem('wordVoice'); } catch {}
-  if (want === 'kokoro') return true;
-  if (want || !('speechSynthesis' in window)) return false;
-  return !speechSynthesis.getVoices().some(v => /^en[-_]GB/i.test(v.lang) && FEMALE_GB.some(n => v.name.includes(n)));
-}
-function voice() {
-  if (!('speechSynthesis' in window)) return null;
-  const rank = v => { const f = FEMALE_GB.findIndex(n => v.name.includes(n)); return (f >= 0 ? 0 : ROBOT_F.some(n => v.name.includes(n)) ? 100 : 200) + (/Enhanced|Premium/i.test(v.name + ' ' + v.voiceURI) ? 0 : 50) + (f >= 0 ? f : 40); };
-  const female = v => FEMALE_GB.some(n => v.name.includes(n)) || ROBOT_F.some(n => v.name.includes(n));   // never a male voice
-  let vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang) && female(v)).sort((a, b) => rank(a) - rank(b));
-  if (!vs.length) vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang) && OTHER_F.some(n => v.name.includes(n)));   // a female voice of another accent
-  let want = null; try { want = localStorage.getItem('wordVoice'); } catch {}
-  return vs.find(v => v.voiceURI === want) || vs[0] || null;
-}
-async function say(text) {
-  if (!('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  if (!speechSynthesis.getVoices().length) await new Promise(r => { const t = setTimeout(r, 1500); speechSynthesis.addEventListener?.('voiceschanged', () => { clearTimeout(t); r(); }, { once: true }); });
-  await new Promise(r => setTimeout(r, 60));
-  return new Promise(res => {
-    const u = new SpeechSynthesisUtterance(text.replace('-', ' ')); u.rate = 0.85;
-    const v = voice(); if (!v) return res();   // no female voice: stay silent rather than use a male one
-    u.voice = v; u.lang = v.lang;
-    let d = false; const f = () => { lastSpeech = Date.now(); if (!d) { d = true; res(); } }; u.onend = f; u.onerror = f;
-    lastSpeech = Date.now(); speechSynthesis.speak(u); setTimeout(f, 4000);
-  });
-}
-let spoke = false;
-function stopAll() { try { speechSynthesis.cancel(); } catch {} run++; try { current?.stop(); } catch {} current = null; litEl?.classList.remove('lit'); litEl = null; }
-const root = document.getElementById('groups');
-// the letters of the grapheme inside the key word, in the stage colour (cake: a…e, insect: i)
-function markKw(kw, gr) {
-  const m = gr.match(/^([a-z]+)-e$/);
-  if (m) {
-    const i = kw.search(new RegExp(m[1] + '[^aeiou]e'));
-    if (i >= 0) { const j = i + m[1].length + 1; return kw.slice(0, i) + `<em>${m[1]}</em>` + kw.slice(i + m[1].length, j) + '<em>e</em>' + kw.slice(j + 1); }
-    return kw;
+<script>
+// version.txt picks the code version for every file (no other place to bump); offline, the service worker
+// answers it from its saved copy, and the last version seen here is the fallback
+(function (page) {
+  var last = null; try { last = localStorage.getItem('appv'); } catch (e) {}
+  function go(v) {
+    window.APPV = v; try { localStorage.setItem('appv', v); } catch (e) {}
+    var s = document.createElement('script'); s.type = 'module'; s.src = 'js/' + page + '.js?v=' + encodeURIComponent(v); document.body.append(s);
   }
-  const i = kw.indexOf(gr);
-  return i < 0 ? kw : kw.slice(0, i) + `<em>${gr}</em>` + kw.slice(i + gr.length);
-}
-for (const [title, colour, items] of G) {
-  const h = document.createElement('h2'); h.className = 'sec st-' + colour; h.textContent = title; root.append(h);
-  const g = document.createElement('div'); g.className = 'grid st-' + colour; root.append(g);
-  for (const [gr, id, label, kw] of items) {
-    const d = document.createElement('div'); d.className = 'snd';
-    const note = label.includes(' ') ? label.slice(label.indexOf(' ') + 1).replace(/[()]/g, '') + ' · ' : '';
-    d.innerHTML = `<b>${gr}</b><i>${label.split(' ')[0]}</i><small>${note}${markKw(kw, gr)}</small>`;
-    d.onclick = async () => {
-      unlock(); stopAll();
-      const my = run; litEl = d; d.classList.add('lit');
-      try {
-        for (const part of id.split('+')) {             // syl:<id> = a recorded syllable (war from war-drobe)
-          const pb = await load(part.startsWith('syl:') ? `audio/syl/${part.slice(4)}.mp3?v=50` : `audio/phonemes/${part}.mp3?v=15`);
-          if (my !== run) return; await play(pb);
-        }
-        if (my !== run) return; await new Promise(r => setTimeout(r, 450));
-        if (my !== run) return;
-        // the recorded British female voice; also whenever the device has no female voice (never a male one)
-        if (kokoroMode() || !voice()) await play(await load(`audio/words/${kw.replace(/-/g, '')}.mp3?v=18`));   // yo-yo: yoyo.mp3
-        else await say(kw);
-      } catch {}
-      if (my === run) { d.classList.remove('lit'); litEl = null; }
-    };
-    g.append(d);
-  }
-}
+  fetch('version.txt', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
+    .then(function (t) { go(t.trim()); }, function () { go(last || '0'); });
+})('sounds');
 </script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});</script>
 </body>
 </html>
