@@ -95,7 +95,7 @@ for (const [key, spec] of Object.entries(R)) {
 const RULES_BY_FIRST = {};
 for (const r of RULES) (RULES_BY_FIRST[r.g[0]] ||= []).push(r);
 
-const SPLIT = { a: ['eɪ'], e: ['iː'], i: ['aɪ', 'iː'], o: ['əʊ', 'uː'], u: ['uː', 'j+uː'] };
+const SPLIT = { a: ['eɪ'], e: ['iː'], i: ['aɪ', 'iː'], o: ['əʊ'], u: ['uː', 'j+uː'] };   // move: m-o-ve, not o-e
 const VOWEL = /[aeiouy]/;
 
 // ---------- 4. tricky words (manual) ----------
@@ -201,7 +201,24 @@ function finalize(w, path, cost) {
       clips, label, units: s.units, guess: !!s.guess,
     };
   });
-  return { word: w, segments: out, cost, confident: !out.some(s => s.guess) };
+  return { word: w, segments: softCG(out), cost, confident: !out.some(s => s.guess) };
+}
+
+// soft c and g, as the Alphabetic Code chart writes them (ci circle, cy cycle, ge gentleman, gi giraffe, gy gym):
+// c /s/ or g /j/ is joined with the e, i or y spelling after it into one group; both sounds are still said
+function softCG(segs) {
+  const out = [];
+  for (let k = 0; k < segs.length; k++) {
+    const s = segs[k], n = segs[k + 1];
+    const soft = (s.text === 'c' && s.units.join('+') === 's') || (s.text === 'g' && s.units.join('+') === 'dʒ');
+    if (soft && n && n.split == null && /^[eiy]/.test(n.text) && n.units.length && n.start === s.end) {
+      const units = [...s.units, ...n.units];
+      out.push({ text: s.text + n.text, start: s.start, end: n.end, split: null,
+                 clips: [...s.clips, ...n.clips], label: s.label + '+' + n.label, units, guess: s.guess || n.guess });
+      k++;
+    } else out.push(s);
+  }
+  return out;
 }
 
 function trickySegments(w) {

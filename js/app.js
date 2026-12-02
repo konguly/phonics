@@ -1,10 +1,10 @@
-import { align } from './align.js?v=17';
-import { BY_CLIP, BY_LABEL } from './levels.js?v=3';
+import { align } from './align.js?v=18';
+import { BY_CLIP, BY_LABEL } from './levels.js?v=4';
 import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '66'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '67'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -300,6 +300,7 @@ function syllableStarts(chunks) {
 // the Level (Floppy's Phonics stage colour) of a grapheme with its sound, as on the Alphabetic Code chart
 function levelOf(sg) {
   const g = sg.split != null && !sg.text.includes('-') ? sg.text + '-e' : sg.text;
+  if (/^[cg][eiy]/.test(g) && sg.clips.length > 1) return 'Y';   // soft c / g groups: ci, cy, ge, gi, gy (Level 5)
   return BY_CLIP[g + '|' + sg.clips.join('+')] || BY_LABEL[g + '|' + sg.label] || '';
 }
 
