@@ -127,7 +127,7 @@ export function align(word, ipa) {
   // state: i (letter), j (unit), pend (index of split 'e' or -1)
   function best(i, j, pend) {
     if (i === L) return j === N && pend < 0 ? { cost: 0, path: [] } : { cost: Infinity };
-    const key = i * 10000 + j * 50 + (pend + 1);
+    const key = (i * 1000 + j) * 1000 + (pend + 1);   // room for words of any real length
     if (memo.has(key)) return memo.get(key);
     let res = { cost: Infinity };
     const tryMove = (cost, seg, ni, nj, np) => {

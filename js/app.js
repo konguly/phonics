@@ -1,7 +1,8 @@
-import { align } from './align.js?v=18';
+import { align } from './align.js?v=19';
 import { BY_CLIP, BY_LABEL } from './levels.js?v=4';
 import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
+import { AUDIO_V } from './config.js';
 
 const $ = s => document.querySelector(s);
 const AV = window.APPV || (() => { try { return localStorage.getItem('appv'); } catch { return null; } })() || '0';   // = version.txt (set by index.html)
@@ -10,7 +11,7 @@ const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
 let DICT = null;
-const dictReady = fetch(`data/words.json?v=${AV}`).then(r => r.json()).then(d => (DICT = d));
+const dictReady = fetch(`data/words.json?v=${AV}`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => (DICT = d)).catch(e => { console.error(e); return DICT || {}; });
 
 // ---------------- audio ----------------
 // iOS: the AudioContext must be created/resumed synchronously inside a tap, and
@@ -28,6 +29,11 @@ function audioCtx() {
 function resetAudio() { try { ctx?.close(); } catch {} ctx = null; bufCache.clear(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) resetAudio(); });   // even a "running" context can be mute after a lock
 window.addEventListener('pageshow', e => { if (e.persisted) resetAudio(); });
+let hiddenAt = 0;                                  // last resort after a long screen lock, as on the charts
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > 20000) location.reload();
+});
 // switching pages: release this page's audio, or iPad runs out of audio contexts after a few round trips
 window.addEventListener('pagehide', () => { try { speechSynthesis.cancel(); } catch {} resetAudio(); });
 let speechUnlocked = false;
@@ -50,27 +56,17 @@ const decodeBuf = b => new Promise((res, rej) => {
 async function loadBuffer(url) {
   if (bufCache.has(url)) return bufCache.get(url);
   const p = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); })
-    .then(b => decodeBuf(b.slice(0)).catch(() => { resetAudio(); audioCtx().resume(); return decodeBuf(b); }));   // a stuck context: start over once
+    .then(b => decodeBuf(b.slice(0)).catch(e => { if (ctx && ctx.state === 'running') throw e; resetAudio(); audioCtx().resume(); return decodeBuf(b); }));   // only a stuck context is started over; a bad file just fails
   bufCache.set(url, p);
   p.catch(() => bufCache.delete(url));
   return p;
 }
-const phonemeBuffer = id => loadBuffer(`audio/phonemes/${id}.mp3?v=${AV}`);
+const phonemeBuffer = id => loadBuffer(`audio/phonemes/${id}.mp3?v=${AUDIO_V}`);
 let current = null; // currently playing source
 // iPhone turns other sound down for a few seconds whenever its speech voice has been used;
-// during that time the phoneme clips go through a booster (gain + limiter) so they stay audible
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let lastSpeech = 0, booster = null;
-function outNode(c) {
-  return c.destination;   // booster off: it amplified recording noise (heard on iPad); Kokoro is the iPhone/iPad default now
-  if (!IS_IOS || Date.now() - lastSpeech > 3500) return c.destination;
-  if (!booster) {
-    const comp = c.createDynamicsCompressor();
-    comp.threshold.value = -20; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.1;
-    booster = c.createGain(); booster.gain.value = 5; booster.connect(comp); comp.connect(c.destination);
-  }
-  return booster;
-}
+function outNode(c) { return c.destination; }
 function playBuffer(buf) {
   return new Promise(res => {
     const c = audioCtx();
@@ -205,7 +201,7 @@ function fromCompact(w, d) {
   };
 }
 
-// splits of ~52,000 more words (no recordings), in small files by their first two letters
+// splits of ~215,000 more words (no recordings), in small files by their first two letters
 const shardCache = new Map();
 async function shardEntry(w) {
   const key = w.slice(0, 2);
@@ -216,15 +212,20 @@ function withTimeout(p, ms) {
   return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 }
 
+let lookupSeq = 0;
 async function lookup(raw) {
   const w = raw.toLowerCase().trim().replace(/[’']/g, '').replace(/[^a-z]/g, '');
   if (!w) return;
+  const my = ++lookupSeq;                          // a newer lookup wins; an older, slower one is dropped
   stop();
   setStatus('');
+  const shardP = shardEntry(w).catch(() => null);  // fetched at the same time as the word list
   await dictReady;
+  if (my !== lookupSeq) return;
   wordBuf = null;
-  const shardHit = DICT[w] ? null : await shardEntry(w);
-  if (DICT[w]) {
+  const shardHit = DICT?.[w] ? null : await shardP;
+  if (my !== lookupSeq) return;
+  if (DICT?.[w]) {
     entry = fromCompact(w, DICT[w]);
   } else if (shardHit) {
     entry = fromCompact(w, shardHit); entry.prerec = false;
@@ -236,8 +237,10 @@ async function lookup(raw) {
       ph = await withTimeout(kokoroPhonemes(phonemize, w), 8000);
     } catch (e) {
       console.error(e);
+      if (my !== lookupSeq) return;
       setStatus('這個字不在字庫裡，而這個裝置無法即時分析，請換一個字試試。'); $('#card').hidden = true; return;
     }
+    if (my !== lookupSeq) return;
     const r = align(w, ph);
     setStatus('');
     if (!r) { setStatus('抱歉，這個字無法拆解，請確認拼字。'); $('#card').hidden = true; return; }
@@ -248,7 +251,7 @@ async function lookup(raw) {
   history.replaceState(null, '', `#${w}`);
   // warm up audio
   entry.segs.forEach(s => s.clips.forEach(c => phonemeBuffer(c).catch(() => {})));
-  if (entry.prerec && useKokoro()) loadBuffer(`audio/words/${w}.mp3?v=${AV}`).catch(() => {});
+  if (entry.prerec && useKokoro()) loadBuffer(`audio/words/${w}.mp3?v=${AUDIO_V}`).catch(() => {});
 }
 
 // ---- syllables (optional display): boundaries are placed only between graphemes, never inside one ----
@@ -475,7 +478,7 @@ async function getWordBuffer() {
   if (wordBuf) return wordBuf;
   // no British voice on this device: use the recording where there is one, rather than an American voice
   if (!useKokoro() && gbVoices().length) wordBuf = SPEECH;
-  else if (entry.prerec) wordBuf = await loadBuffer(`audio/words/${entry.word}.mp3?v=${AV}`);
+  else if (entry.prerec) wordBuf = await loadBuffer(`audio/words/${entry.word}.mp3?v=${AUDIO_V}`);
   else if (IS_MOBILE || !entry.phonemes) wordBuf = SPEECH;
   else {
     try { wordBuf = await withTimeout(synthWord(entry.phonemes), 120000); }
@@ -592,7 +595,7 @@ async function playSyllable(i) {
   sy.ks.forEach(k => light(k, true));
   try {
     const id = (await getSylMap())[sy.ipa];
-    if (id != null) await playBuffer(await loadBuffer(`audio/syl/${id}.mp3?v=${AV}`));
+    if (id != null) await playBuffer(await loadBuffer(`audio/syl/${id}.mp3?v=${AUDIO_V}`));
     else for (const k of sy.ks) for (const c of entry.segs[k].clips) { if (my !== runId) return; await playBuffer(await phonemeBuffer(c)); }
     await sleep(250);
   } catch (e) { console.error(e); }
@@ -610,7 +613,8 @@ async function playSegment(k) {
     const bufs = await Promise.all(s.clips.map(phonemeBuffer));
     for (const b of bufs) { if (my !== runId) return; await playBuffer(b); }
     await sleep(150);
-  } finally { if (my === runId) light(k, false); }
+  } catch (e) { console.error(e); }
+  finally { if (my === runId) light(k, false); }
 }
 
 async function playWordOnly(keepLit) {
@@ -629,7 +633,7 @@ $('#search').addEventListener('submit', e => {
   $('#q').select();                       // stay in the box: typing the next word replaces this one
 });
 // tapping / clicking the box clears it, ready for the next word (the word shown below stays)
-$('#q').addEventListener('pointerdown', () => { $('#q').value = ''; });
+$('#q').addEventListener('pointerdown', () => { if (document.activeElement !== $('#q')) $('#q').value = ''; });   // a second click places the cursor (to fix a typo)
 $('#play').addEventListener('click', playAll);
 $('#playWord').addEventListener('click', playWordOnly);
 $('#gap').addEventListener('input', e => { $('#gapv').textContent = (e.target.value / 1000).toFixed(2) + ' 秒'; });
@@ -644,6 +648,8 @@ $('#showSyl').addEventListener('change', e => { store('showSyl', e.target.checke
 document.addEventListener('keydown', e => {
   const q = $('#q'), inBox = document.activeElement === q;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;                              // settings: space ticks a box, letters pick from a list
+  if (!inBox && t instanceof Element && t.closest('input, select, textarea, button, summary, details.opts, a')) return;
   // space plays the word (in the box too, while it still holds the word just looked up)
   if (e.key === ' ' && entry && (!inBox || q.value.trim().toLowerCase() === entry.word)) { e.preventDefault(); playAll(); return; }
   if (inBox) return;
@@ -706,6 +712,7 @@ function endPoint() {
 wordBox.addEventListener('pointerup', endPoint);
 wordBox.addEventListener('pointercancel', endPoint);
 
-window.addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (h && h !== entry?.word) { $('#q').value = h; lookup(h); } });
-const initial = decodeURIComponent(location.hash.slice(1));
+const hashWord = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
+window.addEventListener('hashchange', () => { const h = hashWord(); if (h && h !== entry?.word) { $('#q').value = h; lookup(h); } });
+const initial = hashWord();
 if (initial) { $('#q').value = initial; lookup(initial); }

@@ -30,6 +30,7 @@ try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } ca
 let ctx, current = null, run = 0, litEl = null;
 const AC = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
 import { unmuteIOS } from './js/unmute.js?v=3';
+import { AUDIO_V } from './js/config.js';
 
 // iPhone: after the screen has been locked the old AudioContext can stay "interrupted" and play nothing.
 // Drop it when the page comes back (or when a tap finds it stuck); the next tap makes a fresh one.
@@ -56,12 +57,7 @@ const load = u => {
 // iPhone turns page sound down for a few seconds after its speech voice is used: boost the phoneme then
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let lastSpeech = 0, booster = null;
-function outNode(c) {
-  return c.destination;   // booster off: it amplified recording noise (heard on iPad); Kokoro is the iPhone/iPad default now
-  if (!IS_IOS || Date.now() - lastSpeech > 3500) return c.destination;
-  if (!booster) { const k = c.createDynamicsCompressor(); k.threshold.value = -20; k.knee.value = 6; k.ratio.value = 12; k.attack.value = 0.002; k.release.value = 0.1; booster = c.createGain(); booster.gain.value = 5; booster.connect(k); k.connect(c.destination); }
-  return booster;
-}
+function outNode(c) { return c.destination; }
 const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; s.start(); setTimeout(f, b.duration * 1000 + 400); });
 // key words: the same British female voice of this device that the word page uses (Settings there)
 const FEMALE_GB = ['Serena','Kate','Stephanie','Martha','Sonia','Libby','Maisie','Abbi','Bella','Hollie','Olivia','Mia','Hazel','Susan','Google UK English Female','Fiona'];
@@ -121,13 +117,13 @@ for (const [title, colour, items] of G) {
       const my = run; litEl = d; d.classList.add('lit');
       try {
         for (const part of id.split('+')) {             // syl:<id> = a recorded syllable (war from war-drobe)
-          const pb = await load(part.startsWith('syl:') ? `audio/syl/${part.slice(4)}.mp3?v=50` : `audio/phonemes/${part}.mp3?v=15`);
+          const pb = await load(part.startsWith('syl:') ? `audio/syl/${part.slice(4)}.mp3?v=${AUDIO_V}` : `audio/phonemes/${part}.mp3?v=${AUDIO_V}`);
           if (my !== run) return; await play(pb);
         }
         if (my !== run) return; await new Promise(r => setTimeout(r, 450));
         if (my !== run) return;
         // the recorded British female voice; also whenever the device has no female voice (never a male one)
-        if (kokoroMode() || !voice()) await play(await load(`audio/words/${kw.replace(/-/g, '')}.mp3?v=19`));   // yo-yo: yoyo.mp3
+        if (kokoroMode() || !voice()) await play(await load(`audio/words/${kw.replace(/-/g, '')}.mp3?v=${AUDIO_V}`));   // yo-yo: yoyo.mp3
         else await say(kw);
       } catch {}
       if (my === run) { d.classList.remove('lit'); litEl = null; }

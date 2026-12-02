@@ -11,7 +11,7 @@ part, parts = int(os.environ.get('PART', 0)), int(os.environ.get('PARTS', 1))
 for n, (sid, ipa) in enumerate(rows):
     if n % parts != part: continue
     dst = os.path.join(OUT, sid + '.mp3')
-    if os.path.exists(dst): continue
+    if os.path.exists(dst) and not os.environ.get('FORCE'): continue   # FORCE=1 re-records existing files
     ph = ipa
     i = next((k for k, c in enumerate(ph) if c in V), None)
     if i is not None and ph[i] != 'ə': ph = ph[:i] + 'ˈ' + ph[i:]       # a syllable said alone carries the stress

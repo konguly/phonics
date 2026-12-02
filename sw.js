@@ -5,6 +5,14 @@
 // data and audio are cached the first time they are fetched (their ?v= changes when they do).
 const CACHE = 'phonics-v1';   // sw.js v2
 self.addEventListener('install', () => self.skipWaiting());
+// keep the saved copy from growing without end: past 2,500 files, drop the oldest 500
+// (recordings are ~5 KB; word-list parts up to ~1 MB, so this stays well within a phone's limits)
+let trimming = false;
+async function trim(c) {
+  if (trimming) return; trimming = true;
+  try { const keys = await c.keys(); if (keys.length > 2500) for (const k of keys.slice(0, 500)) await c.delete(k); }
+  finally { trimming = false; }
+}
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
@@ -28,6 +36,7 @@ self.addEventListener('fetch', e => {
       if (url.search) for (const k of await c.keys()) {                // drop older versions of the same file
         const ku = new URL(k.url); if (ku.pathname === url.pathname && ku.search !== url.search) c.delete(k);
       }
+      trim(c);
     }
     return r;
   }));

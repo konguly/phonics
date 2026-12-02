@@ -12,7 +12,7 @@ part = int(os.environ.get('PART', '0')); parts = int(os.environ.get('PARTS', '1'
 rows = rows[part::parts]
 for n, (w, ph) in enumerate(rows):
     dst = os.path.join(OUT, w + '.mp3')
-    if os.path.exists(dst): continue
+    if os.path.exists(dst) and not os.environ.get('FORCE'): continue   # FORCE=1 re-records existing files
     try:
         seg = word_audio(ph, speed=SPEED)
         if len(seg) < SR * 0.12: raise ValueError('too short')
