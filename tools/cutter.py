@@ -140,6 +140,11 @@ def word_audio_natural(ph, speed=0.9):
         # (its hiss, or the dip of a voiced fricative / closure) near where the durations put the word's start
         te = token_end(d, 1)
         i = next((k for k in range(max(1, te - 6), min(len(pat), te + 11)) if pat[k] in '+S.' and pat[k - 1] == '#'), None)
+        if i is None:   # no break at all (ðə və): the word starts at the level dip of its voiced fricative
+            lo, hi = max(1, te - 6), min(len(pat), te + 11)
+            if hi - lo > 3:
+                k = lo + int(np.argmin(rms[lo:hi]))
+                if rms[k] < max(rms[lo:k + 1]) - 6: i = k
         if i is None:
             r = the_schwa(pat, d)
             v0 = r[0] if r else 0
