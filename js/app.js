@@ -4,7 +4,7 @@ import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '67'; // = version.txt; bump it on every deploy
+const AV = window.APPV || (() => { try { return localStorage.getItem('appv'); } catch { return null; } })() || '0';   // = version.txt (set by index.html)
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -458,7 +458,10 @@ function gbVoices() {
   };
   const gb = all.filter(v => /^en[-_]GB/i.test(v.lang) && (has(FEMALE_GB, v) || has(ROBOT_F, v))).sort((a, b) => rank(a) - rank(b));
   if (gb.length) return gb;
-  return all.filter(v => /^en/i.test(v.lang) && has(OTHER_F, v));
+  const other = all.filter(v => /^en/i.test(v.lang) && has(OTHER_F, v));
+  if (other.length) return other;
+  // Android names its voices "English United Kingdom" and the like: use a British voice not known to be male
+  return all.filter(v => /^en[-_]GB/i.test(v.lang) && !has(MALE_GB, v) && !has(ROBOT_M, v));
 }
 function chosenVoice() {
   const vs = gbVoices(), want = store('wordVoice');
@@ -517,7 +520,8 @@ function fillVoiceMenu() {
   const vs = gbVoices(), want = store('wordVoice');
   sel.innerHTML = '';
   for (const v of vs) {
-    const tag = has(ROBOT_F, v) ? '（女聲・機器音）' : /^en[-_]GB/i.test(v.lang) ? '（英國女聲）' : '（女聲・非英國腔）';
+    const named = has(FEMALE_GB, v) || has(ROBOT_F, v) || has(OTHER_F, v);
+    const tag = has(ROBOT_F, v) ? '（女聲・機器音）' : !named ? '（英國腔）' : /^en[-_]GB/i.test(v.lang) ? '（英國女聲）' : '（女聲・非英國腔）';
     const o = new Option(v.name + tag, v.voiceURI);
     sel.append(o);
   }
@@ -526,7 +530,7 @@ function fillVoiceMenu() {
   sel.value = cur;
   if (useKokoro()) $('#voiceNote').textContent = '常用字用錄好的英國女聲；字庫外的字改用：' + (chosenVoice()?.name || '系統預設聲音');
   else if (vs.length) showVoice(chosenVoice());
-  else $('#voiceNote').textContent = '這個裝置沒有英國腔語音，請在系統設定中下載（iPhone：設定 → 輔助使用 → 語音內容 → 聲音 → 英文）。';
+  else $('#voiceNote').textContent = '這個裝置沒有可用的英文女聲，字庫外的字會沒有整字聲音。可在系統設定中下載：iPhone：設定 → 輔助使用 → 語音內容 → 聲音 → 英文；Android：設定 → 系統 → 語言 → 文字轉語音 → 安裝語音資料 → 英文（英國）。';
 }
 if ('speechSynthesis' in window) { fillVoiceMenu(); speechSynthesis.addEventListener?.('voiceschanged', fillVoiceMenu); }
 function playWord(wb) { return wb === SPEECH ? speakWord(entry.word) : playBuffer(wb); }

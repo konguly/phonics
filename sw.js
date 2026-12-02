@@ -1,15 +1,16 @@
 // Keeps the site on the phone so switching pages is instant, even on a slow connection.
 // version.txt always comes from the network (it decides which app code loads);
 // pages come from the network when it answers within 2 s (so updates show at once), else from the saved copy;
-// versioned files (?v=…), data and audio are cached the first time they are fetched.
-const CACHE = 'phonics-v1';
+// code (.js) the same way, so a module whose ?v= was not bumped still updates;
+// data and audio are cached the first time they are fetched (their ?v= changes when they do).
+const CACHE = 'phonics-v1';   // sw.js v2
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.endsWith('/version.txt')) return;                 // network only
-  if (req.mode === 'navigate' || /\.(html|css)$|\/$/.test(url.pathname)) {   // network first (2 s), else the saved copy
+  if (req.mode === 'navigate' || /\.(html|css|js|mjs)$|\/$/.test(url.pathname)) {   // pages and code: network first (2 s), else the saved copy
     e.respondWith(caches.open(CACHE).then(async c => {
       const net = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(req, r.clone()); return r; });
       const slow = new Promise(res => setTimeout(res, 2000)).then(() => c.match(req, { ignoreSearch: true }));

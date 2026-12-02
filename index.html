@@ -66,8 +66,11 @@
 </footer>
 <script>
 // index.html may be cached by the browser for ~10 minutes; version.txt never is, so new code loads at once
-fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '67').catch(() => '67').then(v => {
-  window.APPV = v.trim(); const s = document.createElement('script'); s.type = 'module'; s.src = 'js/app.js?v=' + window.APPV; document.body.append(s);
+const lastV = () => { try { return localStorage.getItem('appv'); } catch { return null; } };
+fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : Promise.reject()).then(v => {
+  v = v.trim(); try { localStorage.setItem('appv', v); } catch {} return v;
+}).catch(() => lastV() || '0').then(v => {          // offline: the version this device last loaded (its files are saved)
+  window.APPV = v; const s = document.createElement('script'); s.type = 'module'; s.src = 'js/app.js?v=' + v; document.body.append(s);
 });
 </script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
