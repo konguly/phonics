@@ -4,7 +4,7 @@ import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
 
 const $ = s => document.querySelector(s);
-const AV = window.APPV || '65'; // = version.txt; bump it on every deploy
+const AV = window.APPV || '66'; // = version.txt; bump it on every deploy
 const VOICE = 'bf_alice';
 const SPEED = 0.9;
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -255,10 +255,24 @@ async function lookup(raw) {
 const V_CLIPS = new Set(['a','e','i','o','u','uh','ai','ee','igh','oa','oo_s','oo_l','ar','or','ur','ow','oi','eer','air','yoo','yoor','oor','ul','chu']);
 const SHORT = new Set(['a','e','i','o','u']);
 const ONSETS = new Set(['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sc','sk','sl','sm','sn','sp','st','sw','tr','tw','thr','str','spl','spr','scr','squ','shr','sq','sch','chr','phr','wh','qu','dw','tw','kn','gn','wr']);
+// stress of each vowel nucleus, in order, from the phoneme string (ˈ or ˌ just before the vowel)
+function vowelStress(ipa) {
+  const V = 'aeiouɑɒɔəɛɜɪʊʌæɐ', out = [];
+  let i = 0;
+  while (i < ipa.length) {
+    if (V.includes(ipa[i])) {
+      let j = i; while (j < ipa.length && (V.includes(ipa[j]) || ipa[j] === 'ː')) j++;
+      out.push(i > 0 && 'ˈˌ'.includes(ipa[i - 1])); i = j;
+    } else i++;
+  }
+  return out;
+}
 function syllableStarts(chunks) {
   const kind = ch => { const s = entry.segs[ch.k]; if (!s || !s.clips.length || (ch.split && ch.start !== s.start)) return 'S'; return s.clips.some(c => V_CLIPS.has(c)) ? 'V' : 'C'; };
   const ks = chunks.map(kind), starts = new Set();
   const vs = ks.map((k, i) => k === 'V' ? i : -1).filter(i => i >= 0);
+  const st = entry.phonemes ? vowelStress(entry.phonemes) : [];
+  const stressed = n => st.length === vs.length ? st[n] : true;   // unknown: treat as stressed (old rule)
   for (let n = 0; n + 1 < vs.length; n++) {
     const a = vs[n], b = vs[n + 1];
     const cons = []; for (let i = a + 1; i < b; i++) if (ks[i] === 'C') cons.push(i);
@@ -268,8 +282,8 @@ function syllableStarts(chunks) {
     if (!cons.length) first = b;
     else if (toNext(cons[cons.length - 1]) && cons.length === 1) first = cons[0];
     else if (cons.length === 1) {
-      first = short ? b : cons[0];                     // lem-on, butt-er, but ro-bot, ta-ble
-      if (short) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') { first = i + 1; }
+      first = short && stressed(n) ? b : cons[0];   // el-e-phant, tel-e-vi-sion: only a stressed short vowel keeps it                     // lem-on, butt-er, but ro-bot, ta-ble
+      if (short && stressed(n)) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') { first = i + 1; }
     } else {
       let j = 1;
       for (let t = 2; t <= cons.length - (short ? 1 : 0); t++) {      // after a short vowel, one consonant stays: mis-take, fan-tas-tic

@@ -3,6 +3,18 @@ import { align } from '../js/align.js';
 const V_CLIPS = new Set(['a','e','i','o','u','uh','ai','ee','igh','oa','oo_s','oo_l','ar','or','ur','ow','oi','eer','air','yoo','yoor','oor','ul','chu']);
 const SHORT = new Set(['a','e','i','o','u']);
 const ONSETS = new Set(['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sc','sk','sl','sm','sn','sp','st','sw','tr','tw','thr','str','spl','spr','scr','squ','shr','sq','sch','chr','phr','wh','qu','dw','kn','gn','wr']);
+// stress of each vowel nucleus, in order, from the phoneme string (ˈ or ˌ just before the vowel)
+function vowelStress(ipa) {
+  const V = 'aeiouɑɒɔəɛɜɪʊʌæɐ', out = [];
+  let i = 0;
+  while (i < ipa.length) {
+    if (V.includes(ipa[i])) {
+      let j = i; while (j < ipa.length && (V.includes(ipa[j]) || ipa[j] === 'ː')) j++;
+      out.push(i > 0 && 'ˈˌ'.includes(ipa[i - 1])); i = j;
+    } else i++;
+  }
+  return out;
+}
 export function syllables(word, ipa) {
   const r = align(word, ipa); if (!r) return null;
   const segs = r.segments;
@@ -17,6 +29,8 @@ export function syllables(word, ipa) {
   const kind = ch => { const s = segs[ch.k]; if (!s || !s.clips.length || (ch.split && ch.start !== s.start)) return 'S'; return s.clips.some(c => V_CLIPS.has(c)) ? 'V' : 'C'; };
   const ks = chunks.map(kind);
   const vs = ks.map((k, i) => k === 'V' ? i : -1).filter(i => i >= 0);
+  const st = ipa ? vowelStress(ipa) : [];
+  const stressed = n => st.length === vs.length ? st[n] : true;   // unknown: treat as stressed (old rule)
   const starts = [0];
   for (let n = 0; n + 1 < vs.length; n++) {
     const a = vs[n], b = vs[n + 1];
@@ -26,7 +40,7 @@ export function syllables(word, ipa) {
     let first;
     if (!cons.length) first = b;
     else if (toNext(cons[cons.length - 1]) && cons.length === 1) first = cons[0];
-    else if (cons.length === 1) { first = short ? b : cons[0]; if (short) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') first = i + 1; }
+    else if (cons.length === 1) { first = short && stressed(n) ? b : cons[0]; if (short && stressed(n)) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') first = i + 1; }   // el-e-phant: only a stressed short vowel keeps it
     else { let j = 1; for (let t = 2; t <= cons.length - (short ? 1 : 0); t++) { const letters = cons.slice(-t).map(i => segs[chunks[i].k].text).join(''); if (ONSETS.has(letters)) j = t; } first = cons[cons.length - j]; }
     starts.push(chunks[first].start);
   }
