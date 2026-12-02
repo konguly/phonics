@@ -649,7 +649,9 @@ document.addEventListener('keydown', e => {
   const q = $('#q'), inBox = document.activeElement === q;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const t = e.target;                              // settings: space ticks a box, letters pick from a list
-  if (!inBox && t instanceof Element && t.closest('input, select, textarea, button, summary, details.opts, a')) return;
+  const onBtn = t instanceof Element && t.closest('button') && (/^[a-zA-Z]$/.test(e.key) || e.key === 'Backspace');
+  // a pressed button (發音 / 只念整字) keeps focus, but letters still start the next word
+  if (!inBox && !onBtn && t instanceof Element && t.closest('input, select, textarea, button, summary, details.opts, a')) return;
   // space plays the word (in the box too, while it still holds the word just looked up)
   if (e.key === ' ' && entry && (!inBox || q.value.trim().toLowerCase() === entry.word)) { e.preventDefault(); playAll(); return; }
   if (inBox) return;
