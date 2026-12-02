@@ -1,4 +1,4 @@
-import { align } from './align.js?v=20';
+import { align } from './align.js?v=21';
 import { BY_CLIP, BY_LABEL } from './levels.js?v=5';
 import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';

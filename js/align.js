@@ -65,10 +65,10 @@ const R = {
   v: 'v', ve: 'v,1.2', w: 'w', wh: 'w|h,1.3', x: 'k+s|ɡ+z|z,2|k+ʃ,1.5|ɡ+ʒ,1.5', y: 'j|i|aɪ|ɪ,1.2', z: 'z', zz: 'z|t+s,1.2', ze$: 'z',
   ce$: 's', ce: 's,1.4',
   // vowels
-  a: 'a|eɪ,1.5|ɒ,1.4|ɔː,1.5|ɑː,1.5|ə,1.2|ɪ,1.6|eə,1.6|ɛ,1.6', ai: 'eɪ|ɛ,2', ay: 'eɪ', ea: 'iː|ɛ|eɪ,1.3|ɪ+ə,1.4', eigh: 'eɪ|aɪ,1.1|iː,1.3', ey: 'eɪ|iː|i',
+  a: 'a|eɪ,1.5|ɒ,1.4|ɔː,1.5|ɑː,1.5|ə,1.2|ɪ,1.6|eə,1.6|ɛ,1.6', ai: 'eɪ|ɛ,2|ɪ,1.4|ə,1.4', ay: 'eɪ', ea: 'iː|ɛ|eɪ,1.3|ɪ+ə,1.4', eigh: 'eɪ|aɪ,1.1|iː,1.3', ey: 'eɪ|iː|i',
   ei: 'eɪ,1.2|iː,1.2|ɪ+ə,1.3|aɪ,1.5', aigh: 'eɪ', ae: 'eɪ,1.3|iː,1.3',
-  e: 'ɛ|iː,1.5|i,1.5|ɪ,1.3|ə,1.2|ɪ+ə,1.6', ee: 'iː', ie: 'iː,1.2|aɪ|i,1.2', igh: 'aɪ', i: 'ɪ|aɪ,1.5|aɪ+ə,1.6|iː,1.5|i,1.5|ə,1.3|j,1.6', ye$: 'aɪ',
-  o: 'ɒ|əʊ,1.5|ʌ,1.3|uː,1.5|ʊ,1.5|ə,1.2|ɪ,1.8|ɔː,1.6|w+ʌ,2', oa: 'əʊ', ow: 'əʊ|aʊ', oe: 'əʊ|uː,1.3', ough: 'əʊ|ɔː|aʊ|uː|ə,1.2',
+  e: 'ɛ|iː,1.5|i,1.5|ɪ,1.3|ə,1.2|ɪ+ə,1.6', ee: 'iː', ie: 'iː,1.2|aɪ|i,1.2|ɛ,1.6', igh: 'aɪ', i: 'ɪ|aɪ,1.5|aɪ+ə,1.6|iː,1.5|i,1.5|ə,1.3|j,1.6', ye$: 'aɪ',
+  o: 'ɒ|əʊ,1.5|ʌ,1.3|uː,1.5|ʊ,1.5|ə,1.2|ɪ,1.8|ɔː,1.6|w+ʌ,2', oa: 'əʊ|ɔː,1.4', ow: 'əʊ|aʊ', oe: 'əʊ|uː,1.3', ough: 'əʊ|ɔː|aʊ|uː|ə,1.2',
   oo: 'ʊ|uː|ʌ,1.6', ou: 'aʊ|uː,1.2|ʌ,1.2|əʊ,1.4|ʊ,1.4|ɒ,1.6|ə,1.2|j+uː,1.5', oul: 'ʊ,1.2', oi: 'ɔɪ|w+ɑː,1.5', oy: 'ɔɪ',
   u: 'ʌ|ʊ,1.2|j+uː,1.5|uː,1.5|ə,1.2|ɪ,2|ɛ,2|j+ʊ,1.5|j+ʊə,1.5|ʊə,1.5|j+ə,1.6|w,1.6', ue: 'uː|j+uː', ew: 'uː|j+uː', ui: 'uː,1.2|ɪ,2.2', eu: 'j+uː|uː,1.3|j+ʊə,1.2', one: 'w+ʌ+n,1.5|w+ɒ+n,1.5',
   ar: 'ɑː|ɔː,1.2|ə,1.2', or: 'ɔː|ɜː,1.3|ə,1.2', ore: 'ɔː', oar: 'ɔː', oor: 'ɔː|ʊə', our: 'ɔː|ə,1.2|aʊ+ə,1.3|ʊə,1.4|ɜː,1.3', eau: 'əʊ|uː,1.4|j+uː,1.2', et$: 'eɪ,1.4',
@@ -157,11 +157,13 @@ export function align(word, ipa) {
         const mid = w.slice(i + 1, k);
         if (VOWEL.test(mid) || (k === i + 3 && !/^(th|ch|sh|ng|ck|dg|ph|wh|st)$/.test(mid))) continue;
         const after = w.slice(k + 1);
-        if (!/^(|s|d|r|ly|ful|ment|ness|less|ry|n)$/.test(after)) continue;
+        // a word ending, or (compounds: life·style, hope·ful·ly, home·work) a new part starting with a consonant
+        const compound = after.length >= 3 && /^[bcdfghjklmnpqrstvwxz]/.test(after);
+        if (!/^(|s|d|r|ly|ful|ment|ness|less|ry|n)$/.test(after) && !compound) continue;
         for (const v of SPLIT[w[i]]) {
           const us = v.split('+');
           if (U.slice(j, j + us.length).join('+') !== us.join('+')) continue;
-          tryMove(0.9, { g: w[i] + '-e', units: us, split: k, i }, i + 1, j + us.length, k);
+          tryMove(compound && !/^(|s|d|r|ly|ful|ment|ness|less|ry|n)$/.test(after) ? 1.1 : 0.9, { g: w[i] + '-e', units: us, split: k, i }, i + 1, j + us.length, k);
         }
       }
     }
