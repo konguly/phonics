@@ -633,7 +633,7 @@ $('#search').addEventListener('submit', e => {
   $('#q').select();                       // stay in the box: typing the next word replaces this one
 });
 // tapping / clicking the box clears it, ready for the next word (the word shown below stays)
-$('#q').addEventListener('pointerdown', () => { if (document.activeElement !== $('#q')) $('#q').value = ''; });   // a second click places the cursor (to fix a typo)
+$('#q').addEventListener('pointerdown', () => { $('#q').value = ''; });   // every tap / click clears the box (wanted by the owner)
 $('#play').addEventListener('click', playAll);
 $('#playWord').addEventListener('click', playWordOnly);
 $('#gap').addEventListener('input', e => { $('#gapv').textContent = (e.target.value / 1000).toFixed(2) + ' 秒'; });
