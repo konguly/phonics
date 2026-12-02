@@ -1,6 +1,10 @@
 # Phoneme clips cut from Kokoro bf_emma, using signal-based cutting (see cutter.py).
 # python3 tools/gen_phonemes.py  -> audio/phonemes/*.mp3
 import os, sys, subprocess, tempfile, numpy as np, soundfile as sf
+import atexit, itertools, shutil
+_TMPDIR = tempfile.mkdtemp(); atexit.register(shutil.rmtree, _TMPDIR, True)   # temp files go here and are removed at exit
+_tmpn = itertools.count()
+def _tmpwav(): return os.path.join(_TMPDIR, f'{next(_tmpn)}.wav')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kokoro_dur import synth
 from cutter import classes, runs, speech_end, fade, token_end, nearest_run, SR, H
@@ -94,7 +98,7 @@ def norm(x, target=-20.0):
     return x * (0.89 / pk) if pk > 0.89 else x
 
 def encode(x, dst, tempo=1.0):
-    tmp = tempfile.mktemp(suffix='.wav'); sf.write(tmp, x, SR)
+    tmp = _tmpwav(); sf.write(tmp, x, SR)
     af = []
     while tempo < 0.999:
         step = max(0.5, tempo); af.append(f'atempo={step:.3f}'); tempo /= step

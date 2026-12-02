@@ -1,6 +1,6 @@
 # python3 tools/import_my_recordings.py <folder of the owner's own recordings>  -> audio/phonemes/*.mp3
 # Trims the silence around each recording and evens out the loudness; the sound itself is untouched.
-import os, sys, subprocess, tempfile, numpy as np, soundfile as sf
+import os, sys, shutil, subprocess, tempfile, numpy as np, soundfile as sf
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'audio', 'phonemes')
 SR = 24000
@@ -12,8 +12,9 @@ MAP = {  # file -> clip id used by the site
  'short-oo_01':'oo_s', 't':'t', 'th_voiced':'dh', 'th':'th', 'u':'u', 'uh_01':'uh', 'ul_01_01':'ul',
  'v_01':'v', 'w_01':'w', 'y_01':'y', 'yoo_01':'yoo', 'z_01':'z', 'zh_01':'zh',
 }
+TMP = tempfile.mkdtemp()          # removed at the end
 def load(p):
-    t = tempfile.mktemp(suffix='.wav'); subprocess.run(['ffmpeg','-loglevel','error','-y','-i',p,'-ac','1','-ar',str(SR),t], check=True)
+    t = os.path.join(TMP, 'in.wav'); subprocess.run(['ffmpeg','-loglevel','error','-y','-i',p,'-ac','1','-ar',str(SR),t], check=True)
     return sf.read(t)[0]
 def trim(a, rel_db=-35, margin=0.015):
     w = 120; n = len(a)//w
@@ -32,6 +33,7 @@ for f, cid in MAP.items():
     p = os.path.join(SRC, f + '.mp3')
     if not os.path.exists(p): print('missing', f); continue
     x = trim(load(p))
-    t = tempfile.mktemp(suffix='.wav'); sf.write(t, norm(np.concatenate([pad, x, pad])), SR)
+    t = os.path.join(TMP, 'out.wav'); sf.write(t, norm(np.concatenate([pad, x, pad])), SR)
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',t,'-ac','1','-b:a','64k',os.path.join(OUT, cid + '.mp3')], check=True)
     print(f'{cid:5} {len(x)/SR*1000:4.0f} ms  <- {f}.mp3')
+shutil.rmtree(TMP, ignore_errors=True)

@@ -2,6 +2,10 @@
 # spoken by the word voice, instead of joining two separate recordings.
 # python3 tools/gen_coarticulated.py   (VOICE env = the word voice)
 import os, sys, subprocess, tempfile, numpy as np, soundfile as sf
+import atexit, itertools, shutil
+_TMPDIR = tempfile.mkdtemp(); atexit.register(shutil.rmtree, _TMPDIR, True)   # temp files go here and are removed at exit
+_tmpn = itertools.count()
+def _tmpwav(): return os.path.join(_TMPDIR, f'{next(_tmpn)}.wav')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kokoro_dur import synth
 from cutter import classes, runs, fade, SR, H
@@ -35,6 +39,6 @@ def chu():  # "is picture so": from the /t/ closure before /ʃ/ to the start of 
 for name, fn in [('kw', kw), ('ul', ul), ('chu', chu)]:
     x = fade(fn(), 0.004, 0.05)
     pad = np.zeros(int(0.02 * SR))
-    t = tempfile.mktemp(suffix='.wav'); sf.write(t, norm(np.concatenate([pad, x, pad])), SR)
+    t = _tmpwav(); sf.write(t, norm(np.concatenate([pad, x, pad])), SR)
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', t, '-ac', '1', '-b:a', '48k', os.path.join(OUT, name + '.mp3')], check=True)
     print(f'{name}: {len(x)/SR*1000:.0f} ms  {classes(x)[0]}')

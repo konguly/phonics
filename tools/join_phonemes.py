@@ -2,9 +2,13 @@
 # Composite phonemes from the learn-letters recordings, joined as ONE sound:
 # keep only the core of the first sound (k burst, ch hiss, y glide) and cross-fade into the second.
 import numpy as np, soundfile as sf, subprocess, tempfile, os, sys
+import atexit, itertools, shutil
+_TMPDIR = tempfile.mkdtemp(); atexit.register(shutil.rmtree, _TMPDIR, True)   # temp files go here and are removed at exit
+_tmpn = itertools.count()
+def _tmpwav(): return os.path.join(_TMPDIR, f'{next(_tmpn)}.wav')
 SRC = sys.argv[1]; OUT = sys.argv[2]; SR = 24000
 def load(n):
-    t = tempfile.mktemp(suffix='.wav')
+    t = _tmpwav()
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',f'{SRC}/{n}.mp3','-ac','1','-ar',str(SR),t], check=True)
     return sf.read(t)[0]
 def env(a, w=240):
@@ -38,6 +42,6 @@ J = {
 }
 pad = np.zeros(int(0.02*SR))
 for name, x in J.items():
-    t = tempfile.mktemp(suffix='.wav'); sf.write(t, norm(np.concatenate([pad, edge(x), pad])), SR)
+    t = _tmpwav(); sf.write(t, norm(np.concatenate([pad, edge(x), pad])), SR)
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',t,'-ac','1','-b:a','48k',os.path.join(OUT, name+'.mp3')], check=True)
     print(f'{name}: {len(x)/SR*1000:.0f} ms')

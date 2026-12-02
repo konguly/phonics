@@ -1,9 +1,13 @@
 import subprocess, numpy as np, soundfile as sf, os, tempfile
+import atexit, itertools, shutil
+_TMPDIR = tempfile.mkdtemp(); atexit.register(shutil.rmtree, _TMPDIR, True)   # temp files go here and are removed at exit
+_tmpn = itertools.count()
+def _tmpwav(): return os.path.join(_TMPDIR, f'{next(_tmpn)}.wav')
 # python3 tools/import_phonemes.py <path to learn-letters/audio>  -> audio/phonemes/*.mp3
 import sys
 SRC=sys.argv[1]; OUT=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'audio','phonemes'); SR=24000
 def load(name):
-    t=tempfile.mktemp(suffix='.wav')
+    t=_tmpwav()
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',f'{SRC}/{name}.mp3','-ac','1','-ar',str(SR),t],check=True)
     a,_=sf.read(t); return a
 def trim(a, thr_db=-45):
@@ -25,7 +29,7 @@ clips={k:trim(load(v)) for k,v in MAP.items()}
 for k,parts in COMP.items(): clips[k]=np.concatenate([clips[p] for p in parts])
 pad=np.zeros(int(0.02*SR))
 for k,x in clips.items():
-    t=tempfile.mktemp(suffix='.wav'); sf.write(t,norm(np.concatenate([pad,x,pad])),SR)
+    t=_tmpwav(); sf.write(t,norm(np.concatenate([pad,x,pad])),SR)
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',t,'-ac','1','-b:a','48k',f'{OUT}/{k}.mp3'],check=True)
     print(f'{k}:{len(x)/SR*1000:.0f}ms', end='  ')
 print('\n', len(clips))
@@ -47,6 +51,6 @@ def fixes():
     return {'yoor': u, 'oor': v, 'yoo': yoo}, k * 10
 fx, cut_ms = fixes()
 for k, x in fx.items():
-    t = tempfile.mktemp(suffix='.wav'); sf.write(t, norm(np.concatenate([pad, x, pad])), SR)
+    t = _tmpwav(); sf.write(t, norm(np.concatenate([pad, x, pad])), SR)
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',t,'-ac','1','-b:a','48k',f'{OUT}/{k}.mp3'], check=True)
     print(f'fixed {k}: {len(x)/SR*1000:.0f} ms (glide/vowel split at {cut_ms} ms)')

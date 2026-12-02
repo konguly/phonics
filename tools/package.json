@@ -1,1 +1,1 @@
-{ "name": "phonics-tools", "private": true, "type": "module", "dependencies": { "phonemizer": "^1.2.1" } }
+{"name": "phonics-tools", "private": true, "type": "module", "dependencies": {"phonemizer": "^1.2.1"}, "scripts": {"qc": "node qc.mjs"}}
