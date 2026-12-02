@@ -115,6 +115,17 @@ def word_audio(ph, speed=0.9):
     return fade(a[start * H:end * H], 0.004, 0.035 if last_unit(ph) in STOPS else 0.07)
 
 
+def the_schwa(pat, d):
+    """the voiced run of the "ə" in "the <word>". Usually the first long voiced run; but when the ð of "the" is
+    itself voiced (a run of its own right at the onset, then a short break), the ə is the run after it (sundae, fine)"""
+    v3 = runs(pat, '#', 3)
+    f0 = next((k for k in range(len(pat)) if pat[k] != '.'), 0)
+    if len(v3) > 1 and v3[0][0] - f0 <= 3 and v3[0][1] - v3[0][0] <= 10 and v3[1][0] - v3[0][1] <= 4 \
+            and v3[1][0] < token_end(d, 1) + 2:
+        return v3[1]
+    v = runs(pat, '#', 5)
+    return v[0] if v else None
+
 def word_audio_natural(ph, speed=0.9):
     """Like word_audio, but the word is the end of the utterance, so it ends with its own natural release
     and decay (no throw-away suffix). Only the onset artefact is removed (by the prefix); the end keeps
@@ -125,9 +136,14 @@ def word_audio_natural(ph, speed=0.9):
         # the j sounds cut off from the vowel (gym, jam: owner's ear test 2026-12-02)
         a, d, toks = synth('ðə ' + ph, speed=1.0 if fu == 'dʒ' else speed)
         pat, rms = classes(a)
-        v = runs(pat, '#', 5); v0 = v[0][0] if v else 0
-        # the word starts where the steady "ə" first breaks: the hiss, or the dip of a voiced fricative / closure
-        i = next((k for k in range(v0 + 5, len(pat)) if pat[k] in '+S.'), None)
+        # Kokoro often carries the "ə" on through the space ("the-uh sea"), so look for the word's first break
+        # (its hiss, or the dip of a voiced fricative / closure) near where the durations put the word's start
+        te = token_end(d, 1)
+        i = next((k for k in range(max(1, te - 6), min(len(pat), te + 11)) if pat[k] in '+S.' and pat[k - 1] == '#'), None)
+        if i is None:
+            r = the_schwa(pat, d)
+            v0 = r[0] if r else 0
+            i = next((k for k in range(v0 + min(5, max(1, r[1] - r[0] - 1) if r else 5), len(pat)) if pat[k] in '+S.'), None)
         if i is None:
             start = after_prefix_vowel(pat, rms, fu)
         else:   # one frame before the hiss if it follows within 3 frames (keeps the closure), else right at the break
