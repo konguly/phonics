@@ -453,7 +453,7 @@ function store(k, v) { try { if (v === undefined) return localStorage.getItem(k)
 const OTHER_F = ['Moira', 'Karen', 'Tessa', 'Samantha', 'Catherine', 'Veena', 'Zira', 'Aria', 'Jenny', 'Ava', 'Allison', 'Victoria', 'Google US English'];
 function gbVoices() {
   if (!('speechSynthesis' in window)) return [];
-  const all = speechSynthesis.getVoices();
+  let all = []; try { all = speechSynthesis.getVoices() || []; } catch {}
   const rank = v => {
     const f = FEMALE_GB.findIndex(n => v.name.includes(n));
     const quality = /Enhanced|Premium|Natural|Online|高品質|增強/i.test(v.name + ' ' + v.voiceURI) ? 0 : 1;
@@ -531,11 +531,15 @@ function fillVoiceMenu() {
   sel.append(new Option('AI 英國女聲 Kokoro（常用字預錄）', 'kokoro'));
   const cur = useKokoro() ? 'kokoro' : (chosenVoice()?.voiceURI || 'kokoro');
   sel.value = cur;
-  if (useKokoro()) $('#voiceNote').textContent = '常用字用錄好的英國女聲；字庫外的字改用：' + (chosenVoice()?.name || '系統預設聲音');
+  if (!('speechSynthesis' in window)) $('#voiceNote').textContent = '常用字用錄好的英國女聲。這個瀏覽器沒有系統語音，字庫外的字沒有整字聲音；用 Chrome 開啟就有。';
+  else if (useKokoro()) $('#voiceNote').textContent = '常用字用錄好的英國女聲；字庫外的字改用：' + (chosenVoice()?.name || '系統預設聲音');
   else if (vs.length) showVoice(chosenVoice());
   else $('#voiceNote').textContent = '這個裝置沒有可用的英文女聲，字庫外的字會沒有整字聲音。可在系統設定中下載：iPhone：設定 → 輔助使用 → 語音內容 → 聲音 → 英文；Android：設定 → 系統 → 語言 → 文字轉語音 → 安裝語音資料 → 英文（英國）。';
 }
-if ('speechSynthesis' in window) { fillVoiceMenu(); speechSynthesis.addEventListener?.('voiceschanged', fillVoiceMenu); }
+// always fill it: in-app browsers (LINE, Facebook…) on Android may have no speechSynthesis, and the menu was left empty
+function safeFill() { try { fillVoiceMenu(); } catch (e) { console.error(e); const sel = $('#voice'); if (sel && !sel.options.length) { sel.append(new Option('AI 英國女聲 Kokoro（常用字預錄）', 'kokoro')); sel.value = 'kokoro'; } } }
+safeFill();
+try { if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', safeFill); } catch {}
 function playWord(wb) { return wb === SPEECH ? speakWord(entry.word) : playBuffer(wb); }
 
 let runId = 0;
