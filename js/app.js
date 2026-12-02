@@ -281,7 +281,7 @@ function syllableStarts(chunks) {
     const cons = []; for (let i = a + 1; i < b; i++) if (ks[i] === 'C') cons.push(i);
     let first;
     const sa = entry.segs[chunks[a].k], short = sa.clips.length === 1 && SHORT.has(sa.clips[0]) && sa.split == null;
-    const toNext = i => /^(ti|si|ci|ssi|sci|ssu|ture|tu|su)$/.test(entry.segs[chunks[i].k].text);   // -tion, -sion, -ture start a syllable
+    const toNext = i => (/^(ti|si|ci|ssi|sci|ssu|ture|tu|su)$/.test(entry.segs[chunks[i].k].text) || /^(zh|sh)$/.test(entry.segs[chunks[i].k].clips?.[0] || ''));   // -tion, -sion, -ture start a syllable, as does any lone /zh/ or /sh/ (trea·sure, o·cean)
     if (!cons.length) first = b;
     else if (toNext(cons[cons.length - 1]) && cons.length === 1) first = cons[0];
     else if (cons.length === 1) {
