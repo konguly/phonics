@@ -2,7 +2,8 @@ import { align } from './align.js?v=24';
 import { BY_CLIP, BY_LABEL } from './levels.js?v=7';
 import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
-import { AUDIO_V } from './config.js';
+// config.js with the app version in its URL: a cached copy can never hold back new recordings
+const { AUDIO_V } = await import('./config.js?v=' + (window.APPV || (() => { try { return localStorage.getItem('appv'); } catch { return null; } })() || '0'));
 
 const $ = s => document.querySelector(s);
 const AV = window.APPV || (() => { try { return localStorage.getItem('appv'); } catch { return null; } })() || '0';   // = version.txt (set by index.html)
