@@ -126,7 +126,15 @@ for (const col of C) for (const [sound, id, note, items] of col) for (const [gr,
   if (list.some(x => x.sound === sound && x.note === note)) continue;      // -dge and dge: one entry
   list.push({ gr, sound, note, id: own || id, lv, kw });
 }
-const LV = 'PGBRYX'; for (const list of byGr.values()) list.sort((a, b) => LV.indexOf(a.lv[0]) - LV.indexOf(b.lv[0]));   // the Level it is learnt at first
+// right-hand sounds in vowel order: a…, e…, i…, o…, u… (yoo/yoor with u), then the consonant sounds A–Z
+const NOTE_ORDER = ['short', '', 'unvoiced', 'voiced', 'long'];
+function soundKey(x) {
+  const t = x.sound.replace(/\//g, '');
+  const v = /^[aeiou]/.test(t) ? 'aeiou'.indexOf(t[0]) : /^y[aeiou]/.test(t) ? 4.5 : 9;
+  return [v, v === 4.5 ? t.slice(1) : t, NOTE_ORDER.indexOf(x.note || '')];
+}
+const cmpKey = (a, b) => { const p = soundKey(a), q = soundKey(b); return p[0] - q[0] || p[1].localeCompare(q[1]) || p[2] - q[2]; };
+for (const list of byGr.values()) list.sort(cmpKey);
 const keys = [...byGr.keys()].sort((a, b) => a.replace(/-/g, '').localeCompare(b.replace(/-/g, '')) || a.length - b.length);
 const cols = [[], [], []]; keys.forEach((k, i) => cols[Math.floor(i * 3 / keys.length)].push(k));   // three columns on wide screens, A–Z down each
 for (const ks of cols) {
