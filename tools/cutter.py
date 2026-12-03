@@ -126,6 +126,19 @@ def the_schwa(pat, d):
     v = runs(pat, '#', 5)
     return v[0] if v else None
 
+def at_start(ph, speed):
+    """synth "at <ph>"; the frame where <ph>'s vowel starts (just past the t burst), or None"""
+    a, d, toks = synth('ˈæt ' + ph, speed=speed)
+    pat, rms = classes(a)
+    v = runs(pat, '#', 5)
+    if not v: return None
+    k = v[0][1]
+    while k < len(pat) and pat[k] != 'S' and k < v[0][1] + 6: k += 1
+    if k >= len(pat) or pat[k] != 'S': return None
+    while k < len(pat) and pat[k] == 'S': k += 1
+    if k >= len(pat) - 3: return None
+    return a, pat, rms, k
+
 def word_audio_natural(ph, speed=0.9, end_db=-55, end_pad=6, fout=0.04):
     """Like word_audio, but the word is the end of the utterance, so it ends with its own natural release
     and decay (no throw-away suffix). Only the onset artefact is removed (by the prefix); the end keeps
@@ -154,6 +167,13 @@ def word_audio_natural(ph, speed=0.9, end_db=-55, end_pad=6, fout=0.04):
         else:   # one frame before the hiss if it follows within 3 frames (keeps the closure), else right at the break
             s = next((k for k in range(i, min(i + 4, len(pat))) if pat[k] == 'S'), None)
             start = s - 1 if s is not None and s - 1 >= i else i
+    elif ph.lstrip('ˈˌ')[:1] in 'aɑɒæeɛəɜɪiʊuʌoɔ' and (st := at_start(ph, speed)) is not None:
+        # a vowel start: said as "at <syllable>"; the t's burst cleanly marks where the vowel begins,
+        # so none of the vowel is lost (with "is" the two i's ran together: ics; owner's pick 2026-12-03)
+        a, pat, rms, start = st
+        idx = np.where(rms > end_db)[0]
+        end = min(len(rms), (int(idx[-1]) + 1 if len(idx) else len(rms)) + end_pad)
+        return fade(a[start * H:end * H], 0.012, fout)
     else:
         a, d, toks = synth('ˈɪs ' + ph, speed=speed)
         pat, rms = classes(a)
