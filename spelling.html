@@ -86,7 +86,7 @@ async function say(text) {
   });
 }
 let spoke = false;
-function stopAll() { try { speechSynthesis.cancel(); } catch {} run++; try { current?.stop(); } catch {} current = null; litEl?.classList.remove('lit'); litEl = null; }
+function stopAll() { try { speechSynthesis.cancel(); } catch {} run++; try { current?.stop(); } catch {} current = null; document.querySelectorAll('.lit').forEach(e => e.classList.remove('lit')); litEl = null; }
 const root = document.getElementById('code');
 // the letters of the grapheme inside the key word, in the level colour (cake: a…e, insect: i)
 function markKw(kw, gr) {
@@ -144,7 +144,21 @@ for (const ks of cols) {
     const row = document.createElement('div'); row.className = 'ac-row';
     const s = document.createElement('button'); s.className = 'ac-sound ac-spell';
     s.textContent = key;
-    s.onclick = async () => { const my = start(s); try { for (const [n, x] of list.entries()) { if (n) { await new Promise(r => setTimeout(r, GAP)); if (my !== run) break; } if (!await sayPhoneme(x.id, my)) break; } } catch {} done(s, my); };
+    const boxes = [];
+    s.onclick = async () => {                       // every sound in turn, its box on the right lit while it plays
+      const my = start(s);
+      try {
+        for (const [n, x] of list.entries()) {
+          if (n) { await new Promise(r => setTimeout(r, GAP)); if (my !== run) break; }
+          boxes[n].classList.add('lit');
+          const ok = await sayPhoneme(x.id, my);
+          boxes[n].classList.remove('lit');
+          if (!ok) break;
+        }
+      } catch {}
+      boxes.forEach(b => b.classList.remove('lit'));
+      done(s, my);
+    };
     const g = document.createElement('div'); g.className = 'ac-gr';
     for (const x of list) {
       const b = document.createElement('button'); b.className = 'ac-box lv-' + x.lv.replace('*', '') + (x.lv === 'X' || x.lv.endsWith('*') ? ' ext' : '');
@@ -159,7 +173,7 @@ for (const ks of cols) {
         } catch {}
         done(b, my);
       };
-      g.append(b);
+      g.append(b); boxes.push(b);
     }
     row.append(s, g); c.append(row);
   }
