@@ -19,7 +19,7 @@
 </main>
 <script type="module">
 // The Alphabetic Code: columns of [sound, clip, note, [[grapheme, level, key word], ...]]
-import { C } from './js/acode.js?v=1';
+import { C } from './js/acode.js?v=2';
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 let ctx, current = null, run = 0, litEl = null;
 const AC = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
