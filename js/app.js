@@ -649,6 +649,11 @@ $('#colorLv').addEventListener('change', e => { store('colorLv', e.target.checke
 // syllable marks: off by default, remembered
 { const on = store('showSyl') === '1'; $('#showSyl').checked = on; $('#word').classList.toggle('show-syl', on); }
 $('#showSyl').addEventListener('change', e => { store('showSyl', e.target.checked ? '1' : '0'); $('#word').classList.toggle('show-syl', e.target.checked); if (entry) requestAnimationFrame(layoutWord); });
+// syllable test mode (for checking the syllable recordings): only offered while the syllable marks are on
+const sylTestOn = () => $('#showSyl').checked && $('#sylTest').checked;
+{ $('#sylTest').checked = store('sylTest') === '1'; $('#sylTestRow').hidden = !$('#showSyl').checked; }
+$('#showSyl').addEventListener('change', e => { $('#sylTestRow').hidden = !e.target.checked; });
+$('#sylTest').addEventListener('change', e => store('sylTest', e.target.checked ? '1' : '0'));
 document.addEventListener('keydown', e => {
   const q = $('#q'), inBox = document.activeElement === q;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -695,6 +700,13 @@ const wordBox = $('#word');
 wordBox.addEventListener('pointerdown', e => {
   if (!entry) return;
   unlockAudio();
+  if (sylTestOn() && entry.syl?.length) {           // test mode: one tap plays the whole syllable under the finger
+    const k = segAt(e.clientX, e.clientY); if (k == null) return;
+    const i = entry.syl.findIndex(sy => sy.ks.includes(k)); if (i < 0) return;
+    drag = null; playSyllable(i);
+    getSylMap().then(m => { $('#status').textContent = `音節 ${i + 1}：/${entry.syl[i].ipa}/ · 錄音檔 ${m[entry.syl[i].ipa] ?? '（無，改念音素）'}`; });
+    return;
+  }
   drag = { last: null, lastT: 0, fast: false, seen: new Set(), timer: 0, pending: null };
   try { wordBox.setPointerCapture(e.pointerId); } catch {}
   onPoint(e);
