@@ -55,7 +55,7 @@ export const SOUNDS = {
 // units separated by '+'; cost default 1. Conditions: '$' = word-final only; 'xy>ab' = only before a or b.
 const R = {
   // consonants
-  b: 'b', bb: 'b', 'bu>iy': 'b,1.1', c: 'k|s|ʃ,2', cc: 'k', ck: 'k', ch: 'tʃ|k,1.2|ʃ,1.3', tch: 'tʃ',
+  b: 'b', bb: 'b', 'bu>iy': 'b,1.1', c: 'k|s|ʃ,2', cc: 'k', ck: 'k', 'cks$': 'k+s,0.9', 'ks$': 'k+s,0.9', ch: 'tʃ|k,1.2|ʃ,1.3', tch: 'tʃ',
   d: 'd|t,2|dʒ,1.6', di: 'dʒ,1.5', dd: 'd', ed$: 'd|t', dge: 'dʒ', dg: 'dʒ', f: 'f', ff: 'f', ph: 'f', gh: 'f,1.3|ɡ,1.3',
   g: 'ɡ|dʒ|ʒ,2', gg: 'ɡ', gu: 'ɡ,1.2', gue: 'ɡ', ge$: 'dʒ|ʒ', h: 'h', j: 'dʒ', k: 'k', kn: 'n',
   l: 'l', ll: 'l', le: 'ə+l', el$: 'ə+l,1.2', il$: 'ə+l,1.3', al$: 'ə+l,1.3', al: 'ɔː,1.2|ɑː,1.4', m: 'm|ə+m,1.4', mm: 'm', mb: 'm', bt: 't,1.1', mn: 'm',
