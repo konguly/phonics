@@ -15,6 +15,10 @@ h1 { font-size: 1.35rem; margin: 0; }
 h1 span { font-family: "Andika", sans-serif; font-weight: 400; color: var(--muted); font-size: .95rem; margin-left: 6px; }
 nav a { color: var(--ink); text-decoration: none; padding: 6px 12px; border-radius: 999px; margin-left: 4px; }
 nav a.on { background: var(--ink); color: #fff; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 0; }
+@media (max-width: 520px) { nav a { padding: 5px 9px; margin-left: 2px; } }
+.ac-spell { font-size: 1.25rem; }
+.ac-box b i { font: 400 .62rem system-ui, sans-serif; color: var(--muted); margin-left: 2px; vertical-align: super; }
 main { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; }
 
 #search { display: flex; gap: 10px; margin: 8px 0 22px; }

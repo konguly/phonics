@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拼法編碼表 · Synthetic Phonics</title>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>拼法編碼表 <span>Spellings and their sounds</span></h1>
+  <nav><a href="index.html">查單字</a><a href="sounds.html">音素表</a><a href="alphabetic.html">字母編碼表</a><a href="spelling.html" class="on">拼法編碼表</a></nav>
+</header>
+<main>
+  <p class="legend"><span class="lv-P">Level 1+</span><span class="lv-G">Level 2</span><span class="lv-B">Level 3</span><span class="lv-R">Level 4</span><span class="lv-Y">Level 5</span><span class="lv-X">虛線框：本站補充（原表沒有）</span></p>
+  <p class="small">跟字母編碼表內容相同，方向反過來：每一列是一種拼法（依字母順序），右邊是這個拼法可能發的音，框的顏色表示在哪個 Level 學到。點左邊的拼法依序聽它所有的音，點右邊的音先聽音素、再聽範例字。</p>
+  <div id="code" class="ac"></div>
+</main>
+<script type="module">
+// The Alphabetic Code: columns of [sound, clip, note, [[grapheme, level, key word], ...]]
+import { C } from './js/acode.js?v=1';
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+let ctx, current = null, run = 0, litEl = null;
+const AC = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+import { unmuteIOS } from './js/unmute.js?v=3';
+import { AUDIO_V } from './js/config.js';
+
+// iPhone: after the screen has been locked the old AudioContext can stay "interrupted" and play nothing.
+// Drop it when the page comes back (or when a tap finds it stuck); the next tap makes a fresh one.
+function resetAudio() { try { ctx?.close(); } catch {} ctx = null; cache.clear(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) resetAudio(); });   // even a "running" context can be mute after a lock
+window.addEventListener('pageshow', e => { if (e.persisted) resetAudio(); });
+// switching pages: release this page's audio, or iPad runs out of audio contexts after a few round trips
+window.addEventListener('pagehide', () => { try { speechSynthesis.cancel(); } catch {} resetAudio(); });
+// last resort, the same as switching pages: back from a screen lock of 20 s or more, reload this page (keeps its scroll)
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > 20000) { try { sessionStorage.setItem('reloadY:' + location.pathname, String(scrollY)); } catch {} location.reload(); }
+});
+try { const k = 'reloadY:' + location.pathname, y = sessionStorage.getItem(k); if (y) { sessionStorage.removeItem(k); requestAnimationFrame(() => scrollTo(0, +y)); } } catch {}
+function unlock() { unmuteIOS(); if (ctx && ctx.state === 'interrupted') resetAudio(); if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
+const cache = new Map();
+const decode = b => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('decode timeout')), 3000); AC().decodeAudioData(b, x => { clearTimeout(t); res(x); }, e => { clearTimeout(t); rej(e); }); });
+const load = u => {
+  if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(b => decode(b.slice(0)).catch(() => { resetAudio(); AC().resume(); return decode(b); })));   // a stuck context: start over once
+  const p = cache.get(u); p.catch(() => cache.delete(u)); return p;
+};
+// iPhone turns page sound down for a few seconds after its speech voice is used: boost the phoneme then
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let lastSpeech = 0, booster = null;
+function outNode(c) { return c.destination; }
+const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; s.start(); setTimeout(f, b.duration * 1000 + 400); });
+// key words: the same British female voice of this device that the word page uses (Settings there)
+const FEMALE_GB = ['Serena','Kate','Stephanie','Martha','Sonia','Libby','Maisie','Abbi','Bella','Hollie','Olivia','Mia','Hazel','Susan','Google UK English Female','Fiona'];
+const ROBOT_F = ['Shelley','Sandy','Flo','Grandma'];
+const OTHER_F = ['Moira','Karen','Tessa','Samantha','Catherine','Veena','Zira','Aria','Jenny','Ava','Allison','Victoria','Google US English'];
+function kokoroMode() {
+  let want = null; try { want = localStorage.getItem('wordVoice'); } catch {}
+  if (want === 'kokoro') return true;
+  if (want || !('speechSynthesis' in window)) return false;
+  return !speechSynthesis.getVoices().some(v => /^en[-_]GB/i.test(v.lang) && FEMALE_GB.some(n => v.name.includes(n)));
+}
+function voice() {
+  if (!('speechSynthesis' in window)) return null;
+  const rank = v => { const f = FEMALE_GB.findIndex(n => v.name.includes(n)); return (f >= 0 ? 0 : ROBOT_F.some(n => v.name.includes(n)) ? 100 : 200) + (/Enhanced|Premium/i.test(v.name + ' ' + v.voiceURI) ? 0 : 50) + (f >= 0 ? f : 40); };
+  const female = v => FEMALE_GB.some(n => v.name.includes(n)) || ROBOT_F.some(n => v.name.includes(n));   // never a male voice
+  let vs = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang) && female(v)).sort((a, b) => rank(a) - rank(b));
+  if (!vs.length) vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang) && OTHER_F.some(n => v.name.includes(n)));   // a female voice of another accent
+  let want = null; try { want = localStorage.getItem('wordVoice'); } catch {}
+  return vs.find(v => v.voiceURI === want) || vs[0] || null;
+}
+async function say(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  if (!speechSynthesis.getVoices().length) await new Promise(r => { const t = setTimeout(r, 1500); speechSynthesis.addEventListener?.('voiceschanged', () => { clearTimeout(t); r(); }, { once: true }); });
+  await new Promise(r => setTimeout(r, 60));
+  return new Promise(res => {
+    const u = new SpeechSynthesisUtterance(text.replace('-', ' ')); u.rate = 0.85;
+    const v = voice(); if (!v) return res();   // no female voice: stay silent rather than use a male one
+    u.voice = v; u.lang = v.lang;
+    let d = false; const f = () => { lastSpeech = Date.now(); if (!d) { d = true; res(); } }; u.onend = f; u.onerror = f;
+    lastSpeech = Date.now(); speechSynthesis.speak(u); setTimeout(f, 4000);
+  });
+}
+let spoke = false;
+function stopAll() { try { speechSynthesis.cancel(); } catch {} run++; try { current?.stop(); } catch {} current = null; litEl?.classList.remove('lit'); litEl = null; }
+const root = document.getElementById('code');
+// the letters of the grapheme inside the key word, in the level colour (cake: a…e, insect: i)
+function markKw(kw, gr) {
+  gr = gr.replace(/^-|-$/g, '');
+  const m = gr.match(/^([a-z]+)-e$/);
+  if (m) {
+    const i = kw.search(new RegExp(m[1] + '[^aeiou]e'));
+    if (i >= 0) { const j = i + m[1].length + 1; return kw.slice(0, i) + `<em>${m[1]}</em>` + kw.slice(i + m[1].length, j) + '<em>e</em>' + kw.slice(j + 1); }
+    return kw;
+  }
+  const i = kw.indexOf(gr);
+  return i < 0 ? kw : kw.slice(0, i) + `<em>${gr}</em>` + kw.slice(i + gr.length);
+}
+async function sayPhoneme(id, my) {
+  for (const part of id.split('+')) { const pb = await load(part.startsWith('syl:') ? `audio/syl/${part.slice(4)}.mp3?v=${AUDIO_V}` : `audio/phonemes/${part}.mp3?v=${AUDIO_V}`); if (my !== run) return false; await play(pb); }
+  return my === run;
+}
+function start(el) { unlock(); stopAll(); litEl = el; el.classList.add('lit'); return run; }
+function done(el, my) { if (my === run) { el.classList.remove('lit'); litEl = null; } }
+// turn the chart around: spelling → its sounds (in the chart's order), A to Z
+const NOTE = { short: '短', long: '長', voiced: '濁', unvoiced: '清' };
+const byGr = new Map();
+for (const col of C) for (const [sound, id, note, items] of col) for (const [gr, lv, kw, own] of items) {
+  const key = gr.replace(/^-|-$/g, '');
+  const list = byGr.get(key) || []; byGr.set(key, list);
+  if (list.some(x => x.sound === sound && x.note === note)) continue;      // -dge and dge: one entry
+  list.push({ gr, sound, note, id: own || id, lv, kw });
+}
+const LV = 'PGBRYX'; for (const list of byGr.values()) list.sort((a, b) => LV.indexOf(a.lv[0]) - LV.indexOf(b.lv[0]));   // the Level it is learnt at first
+const keys = [...byGr.keys()].sort((a, b) => a.replace(/-/g, '').localeCompare(b.replace(/-/g, '')) || a.length - b.length);
+const cols = [[], [], []]; keys.forEach((k, i) => cols[Math.floor(i * 3 / keys.length)].push(k));   // three columns on wide screens, A–Z down each
+for (const ks of cols) {
+  const c = document.createElement('div'); c.className = 'ac-col'; root.append(c);
+  for (const key of ks) {
+    const list = byGr.get(key);
+    const row = document.createElement('div'); row.className = 'ac-row';
+    const s = document.createElement('button'); s.className = 'ac-sound ac-spell';
+    s.textContent = key;
+    s.onclick = async () => { const my = start(s); try { for (const x of list) { if (!await sayPhoneme(x.id, my)) break; await new Promise(r => setTimeout(r, 350)); if (my !== run) break; } } catch {} done(s, my); };
+    const g = document.createElement('div'); g.className = 'ac-gr';
+    for (const x of list) {
+      const b = document.createElement('button'); b.className = 'ac-box lv-' + x.lv.replace('*', '') + (x.lv === 'X' || x.lv.endsWith('*') ? ' ext' : '');
+      b.innerHTML = `<b>${x.sound}${x.note ? `<i>${NOTE[x.note] || x.note}</i>` : ''}</b><small>${markKw(x.kw, x.gr)}</small>`;
+      b.onclick = async () => {
+        const my = start(b);
+        try {
+          if (!await sayPhoneme(x.id, my)) return;
+          await new Promise(r => setTimeout(r, 450)); if (my !== run) return;
+          if (kokoroMode() || !voice()) await play(await load(`audio/words/${x.kw.replace(/-/g, '')}.mp3?v=${AUDIO_V}`));
+          else await say(x.kw);
+        } catch {}
+        done(b, my);
+      };
+      g.append(b);
+    }
+    row.append(s, g); c.append(row);
+  }
+}
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
