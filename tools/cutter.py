@@ -167,7 +167,8 @@ def word_audio_natural(ph, speed=0.9, end_db=-55, end_pad=6, fout=0.04):
         else:   # one frame before the hiss if it follows within 3 frames (keeps the closure), else right at the break
             s = next((k for k in range(i, min(i + 4, len(pat))) if pat[k] == 'S'), None)
             start = s - 1 if s is not None and s - 1 >= i else i
-    elif ph.lstrip('ˈˌ')[:1] in 'aɑɒæeɛəɜɪiʊuʌoɔ' and (st := at_start(ph, speed)) is not None:
+    # (not for a-: after the a of "at" those came out wrong, an, ab, igh, ou…; owner kept the "is" ones)
+    elif ph.lstrip('ˈˌ')[:1] in 'ɑɒæeɛəɜɪiʊuʌoɔ' and (st := at_start(ph, speed)) is not None:
         # a vowel start: said as "at <syllable>"; the t's burst cleanly marks where the vowel begins,
         # so none of the vowel is lost (with "is" the two i's ran together: ics; owner's pick 2026-12-03)
         a, pat, rms, start = st
