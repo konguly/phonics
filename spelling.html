@@ -100,14 +100,25 @@ function markKw(kw, gr) {
   const i = kw.indexOf(gr);
   return i < 0 ? kw : kw.slice(0, i) + `<em>${gr}</em>` + kw.slice(i + gr.length);
 }
+// only the audible part of a clip (no silence or MP3 padding at either end), so the gap between sounds is always the same
+const span = new WeakMap();
+function audible(b) {
+  if (span.has(b)) return span.get(b);
+  const d = b.getChannelData(0), th = 0.004; let i = 0, j = d.length - 1;
+  while (i < j && Math.abs(d[i]) < th) i++;
+  while (j > i && Math.abs(d[j]) < th) j--;
+  const r = [Math.max(0, i - 48) / b.sampleRate, (j - i + 96) / b.sampleRate]; span.set(b, r); return r;
+}
+const playTrim = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); const [o, dur] = audible(b); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; s.start(0, o, dur); setTimeout(f, dur * 1000 + 400); });
+const GAP = 400;   // ms of silence between two sounds
 async function sayPhoneme(id, my) {
-  for (const part of id.split('+')) { const pb = await load(part.startsWith('syl:') ? `audio/syl/${part.slice(4)}.mp3?v=${AUDIO_V}` : `audio/phonemes/${part}.mp3?v=${AUDIO_V}`); if (my !== run) return false; await play(pb); }
+  for (const part of id.split('+')) { const pb = await load(part.startsWith('syl:') ? `audio/syl/${part.slice(4)}.mp3?v=${AUDIO_V}` : `audio/phonemes/${part}.mp3?v=${AUDIO_V}`); if (my !== run) return false; await playTrim(pb); }
   return my === run;
 }
 function start(el) { unlock(); stopAll(); litEl = el; el.classList.add('lit'); return run; }
 function done(el, my) { if (my === run) { el.classList.remove('lit'); litEl = null; } }
 // turn the chart around: spelling → its sounds (in the chart's order), A to Z
-const NOTE = { short: '短', long: '長', voiced: '濁', unvoiced: '清' };
+const NOTE = { short: 'short', long: 'long', voiced: 'voiced', unvoiced: 'unvoiced' };
 const byGr = new Map();
 for (const col of C) for (const [sound, id, note, items] of col) for (const [gr, lv, kw, own] of items) {
   const key = gr.replace(/^-|-$/g, '');
@@ -125,7 +136,7 @@ for (const ks of cols) {
     const row = document.createElement('div'); row.className = 'ac-row';
     const s = document.createElement('button'); s.className = 'ac-sound ac-spell';
     s.textContent = key;
-    s.onclick = async () => { const my = start(s); try { for (const x of list) { if (!await sayPhoneme(x.id, my)) break; await new Promise(r => setTimeout(r, 350)); if (my !== run) break; } } catch {} done(s, my); };
+    s.onclick = async () => { const my = start(s); try { for (const [n, x] of list.entries()) { if (n) { await new Promise(r => setTimeout(r, GAP)); if (my !== run) break; } if (!await sayPhoneme(x.id, my)) break; } } catch {} done(s, my); };
     const g = document.createElement('div'); g.className = 'ac-gr';
     for (const x of list) {
       const b = document.createElement('button'); b.className = 'ac-box lv-' + x.lv.replace('*', '') + (x.lv === 'X' || x.lv.endsWith('*') ? ' ext' : '');
