@@ -258,7 +258,7 @@ async function lookup(raw) {
 // ---- syllables (optional display): boundaries are placed only between graphemes, never inside one ----
 const V_CLIPS = new Set(['a','e','i','o','u','uh','ai','ee','igh','oa','oo_s','oo_l','ar','or','ur','ow','oi','eer','air','yoo','yoor','oor','ul','chu']);
 const SHORT = new Set(['a','e','i','o','u']);
-const ONSETS = new Set(['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sc','sk','sl','sm','sn','sp','st','sw','tr','tw','thr','str','spl','spr','scr','squ','shr','sq','sch','chr','phr','wh','qu','dw','tw','kn','gn','wr']);
+const ONSETS = new Set(['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sc','sk','sl','sm','sn','sp','st','sw','tr','tw','thr','str','spl','spr','scr','squ','shr','sq','sch','chr','phr','wh','qu','tw','kn','gn','wr']);
 // stress of each vowel nucleus, in order, from the phoneme string (ˈ or ˌ just before the vowel)
 function vowelStress(ipa) {
   const V = 'aeiouɑɒɔəɛɜɪʊʌæɐ', out = [];
