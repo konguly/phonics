@@ -627,7 +627,11 @@ async function playWordOnly(keepLit) {
   if (!entry) return;
   stop(); const my = ++runId; playing = true;
   if (keepLit === true) lightAll(true);             // after a swipe: stay lit until the word has been said
-  try { const b = await getWordBuffer(); lightAll(true); await playWord(b); await sleep(300); }
+  try {
+    const b = await getWordBuffer(); lightAll(true);
+    if (sylTestOn()) setStatus(b === SPEECH ? '整字：系統語音（沒有錄音檔）' : entry.prerec ? `整字錄音檔：words/${entry.word}.mp3` : '整字：瀏覽器即時合成（沒有錄音檔）');
+    await playWord(b); await sleep(300);
+  }
   catch (e) { console.error(e); setStatus('發音載入失敗，請再試一次。'); }
   finally { if (my === runId) { lightAll(false); playing = false; } }
 }
