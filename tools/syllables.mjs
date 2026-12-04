@@ -41,6 +41,7 @@ export function syllables(word, ipa) {
     const toNext = i => (/^(ti|si|ci|ssi|sci|ssu|ture|tu|su)$/.test(segs[chunks[i].k].text) || /^(zh|sh)$/.test(segs[chunks[i].k].clips?.[0] || ''));
     let first;
     if (!cons.length) first = b;
+    else if (!OLD_RULE && /^(j|s|k)$/.test(segs[chunks[b].k].clips[0])) first = b;   // ge = /j/+/i/ brings its own consonant: chang-es
     else if (toNext(cons[cons.length - 1]) && cons.length === 1) first = cons[0];
     else if (cons.length === 1 && /^x/.test(segs[chunks[cons[0]].k].text)) first = b;   // x (/ks/) stays with the vowel before it: gal-ax-y
     else if (cons.length === 1) { const keep1 = short && (OLD_RULE || stressed(n) || (!KEEP1_OLD.has(word) && !/^[ɪəɐi]/.test(sa.units?.[0] || ''))); first = keep1 ? b : cons[0]; if (keep1) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') first = i + 1; }   // el-e-phant: only a stressed short vowel keeps it

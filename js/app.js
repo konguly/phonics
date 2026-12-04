@@ -288,6 +288,7 @@ function syllableStarts(chunks) {
     const sa = entry.segs[chunks[a].k], short = sa.clips.length === 1 && SHORT.has(sa.clips[0]) && sa.split == null;
     const toNext = i => (/^(ti|si|ci|ssi|sci|ssu|ture|tu|su)$/.test(entry.segs[chunks[i].k].text) || /^(zh|sh)$/.test(entry.segs[chunks[i].k].clips?.[0] || ''));   // -tion, -sion, -ture start a syllable, as does any lone /zh/ or /sh/ (trea·sure, o·cean)
     if (!cons.length) first = b;
+    else if (/^(j|s|k)$/.test(entry.segs[chunks[b].k].clips[0])) first = b;   // the next vowel brings its own consonant (ge = /j/+/i/): chang-es, or-ang-es
     else if (toNext(cons[cons.length - 1]) && cons.length === 1) first = cons[0];
     else if (cons.length === 1 && /^x/.test(entry.segs[chunks[cons[0]].k].text)) first = b;   // x (/ks/) never starts a syllable inside a word: gal-ax-y, tax-i, ex-it
     else if (cons.length === 1) {
