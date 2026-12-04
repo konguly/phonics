@@ -15,6 +15,7 @@ function vowelStress(ipa) {
   }
   return out;
 }
+export let OLD_RULE = false; export function setOld(v) { OLD_RULE = v; }
 export function syllables(word, ipa) {
   const r = align(word, ipa); if (!r) return null;
   const segs = r.segments;
@@ -41,7 +42,7 @@ export function syllables(word, ipa) {
     if (!cons.length) first = b;
     else if (toNext(cons[cons.length - 1]) && cons.length === 1) first = cons[0];
     else if (cons.length === 1) { first = short && stressed(n) ? b : cons[0]; if (short && stressed(n)) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') first = i + 1; }   // el-e-phant: only a stressed short vowel keeps it
-    else { let j = 1; for (let t = 2; t <= cons.length - (short ? 1 : 0); t++) { const letters = cons.slice(-t).map(i => segs[chunks[i].k].text).join(''); if (ONSETS.has(letters)) j = t; } first = cons[cons.length - j]; }
+    else { const keep = short && (OLD_RULE || stressed(n) || !/^[ɪəɐi]/.test(sa.units?.[0] || '')); let j = 1; for (let t = 2; t <= cons.length - (keep ? 1 : 0); t++) { const letters = cons.slice(-t).map(i => segs[chunks[i].k].text).join(''); if (ONSETS.has(letters) && (OLD_RULE || !/^(gn|kn|wr)$/.test(letters)) && (keep || t < cons.length || letters[0] !== 's') && (OLD_RULE || !(letters.endsWith('l') && b === chunks.length - 1 && segs[chunks[b].k].text === 'y'))) j = t; } first = cons[cons.length - j]; }   // an unstressed short vowel lets the whole onset go: re-treat, be-tray (but mis-take, dis-tri-bute)
     starts.push(chunks[first].start);
   }
   // syllable = letters [start, next start); its sound = units of the segments that begin inside it

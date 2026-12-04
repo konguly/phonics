@@ -289,10 +289,14 @@ function syllableStarts(chunks) {
       first = short && stressed(n) ? b : cons[0];   // el-e-phant, tel-e-vi-sion: only a stressed short vowel keeps it                     // lem-on, butt-er, but ro-bot, ta-ble
       if (short && stressed(n)) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') { first = i + 1; }
     } else {
+      // after a stressed or full short vowel, one consonant stays: mis-take, fan-tas-tic, mag-net-ic;
+      // an unstressed reduced one (ɪ ə) lets the whole onset go: re-treat, de-cline, di-plo-ma (but dis-tri-bute, pub-lic-ly)
+      const keep = short && (stressed(n) || !/^[ɪəɐi]/.test(sa.units?.[0] || ''));
       let j = 1;
-      for (let t = 2; t <= cons.length - (short ? 1 : 0); t++) {      // after a short vowel, one consonant stays: mis-take, fan-tas-tic
+      for (let t = 2; t <= cons.length - (keep ? 1 : 0); t++) {
         const letters = cons.slice(-t).map(i => entry.segs[chunks[i].k].text).join('');
-        if (ONSETS.has(letters)) j = t;
+        if (ONSETS.has(letters) && !/^(gn|kn|wr)$/.test(letters) && (keep || t < cons.length || letters[0] !== 's')
+            && !(letters.endsWith('l') && b === chunks.length - 1 && entry.segs[chunks[b].k].text === 'y')) j = t;
       }
       first = cons[cons.length - j];                   // rain-bow, fan-tas-tic, but ex-tra
     }
