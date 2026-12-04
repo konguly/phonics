@@ -298,7 +298,7 @@ function syllableStarts(chunks) {
       for (let t = 2; t <= cons.length - (keep ? 1 : 0); t++) {
         const letters = cons.slice(-t).map(i => entry.segs[chunks[i].k].text).join('');
         if (ONSETS.has(letters) && !/^(gn|kn|wr)$/.test(letters) && (keep || t < cons.length || letters[0] !== 's')
-            && !(letters.endsWith('l') && b === chunks.length - 1 && entry.segs[chunks[b].k].text === 'y')) j = t;
+            && !(letters.endsWith('l') && b === chunks.length - 1 && entry.segs[chunks[b].k].text === 'y' && entry.segs[chunks[b].k].clips[0] !== 'igh')) j = t;
       }
       first = cons[cons.length - j];                   // rain-bow, fan-tas-tic, but ex-tra
     }
