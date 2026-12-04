@@ -146,6 +146,16 @@ def word_audio_natural(ph, speed=0.9, end_db=-55, end_pad=6, fout=0.04):
     and decay (no throw-away suffix). Only the onset artefact is removed (by the prefix); the end keeps
     everything above -55 dB plus 60 ms, and fades only over the last 40 ms."""
     fu = first_unit(ph)
+    if fu == 'ɹ':
+        # r: said as "the <syllable>", cut at the quietest point where the durations put the word's start
+        # (owner's ear test 2026-12-04: ra, ri, res, rest and 12 samples all better this way)
+        a, d, toks = synth('ðə ' + ph, speed=speed)
+        pat, rms = classes(a)
+        te = token_end(d, 1); lo = max(1, te - 6)
+        start = lo + int(np.argmin(rms[lo:te + 8]))
+        idx = np.where(rms > end_db)[0]
+        end = min(len(rms), (int(idx[-1]) + 1 if len(idx) else len(rms)) + end_pad + 1)
+        return fade(a[start * H:end * H], 0.006, max(fout, 0.05))
     if fu in HISS_START:
         # said as "the <word>" (j and the vowel stay joined); j- at speed 1.0, else its hiss is long and
         # the j sounds cut off from the vowel (gym, jam: owner's ear test 2026-12-02)
