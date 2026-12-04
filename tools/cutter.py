@@ -126,6 +126,8 @@ def the_schwa(pat, d):
     v = runs(pat, '#', 5)
     return v[0] if v else None
 
+AT_PREFIX = False   # "at <syllable>" for vowel starts; kept for single re-records
+
 def at_start(ph, speed):
     """synth "at <ph>"; the frame where <ph>'s vowel starts (just past the t burst), or None"""
     a, d, toks = synth('ˈæt ' + ph, speed=speed)
@@ -168,7 +170,8 @@ def word_audio_natural(ph, speed=0.9, end_db=-55, end_pad=6, fout=0.04):
             s = next((k for k in range(i, min(i + 4, len(pat))) if pat[k] == 'S'), None)
             start = s - 1 if s is not None and s - 1 >= i else i
     # (not for a-: after the a of "at" those came out wrong, an, ab, igh, ou…; owner kept the "is" ones)
-    elif ph.lstrip('ˈˌ')[:1] in 'ɑɒæeɛəɜɪiʊuʌoɔ' and (st := at_start(ph, speed)) is not None:
+    # off by default: in the owner's ear test (2026-12-04) the "is" recordings won for most vowel starts
+    elif AT_PREFIX and ph.lstrip('ˈˌ')[:1] in 'ɑɒæeɛəɜɪiʊuʌoɔ' and (st := at_start(ph, speed)) is not None:
         # a vowel start: said as "at <syllable>"; the t's burst cleanly marks where the vowel begins,
         # so none of the vowel is lost (with "is" the two i's ran together: ics; owner's pick 2026-12-03)
         a, pat, rms, start = st
