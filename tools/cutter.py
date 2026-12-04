@@ -141,7 +141,7 @@ def at_start(ph, speed):
     if k >= len(pat) - 3: return None
     return a, pat, rms, k
 
-def word_audio_natural(ph, speed=0.9, end_db=-55, end_pad=6, fout=0.04):
+def _word_audio_natural(ph, speed=0.9, end_db=-55, end_pad=6, fout=0.04):
     """Like word_audio, but the word is the end of the utterance, so it ends with its own natural release
     and decay (no throw-away suffix). Only the onset artefact is removed (by the prefix); the end keeps
     everything above -55 dB plus 60 ms, and fades only over the last 40 ms."""
@@ -223,3 +223,25 @@ def word_audio_natural(ph, speed=0.9, end_db=-55, end_pad=6, fout=0.04):
     idx = np.where(rms > end_db)[0]
     end = min(len(rms), (int(idx[-1]) + 1 if len(idx) else len(rms)) + end_pad)
     return fade(a[start * H:end * H], 0.006, fout)
+
+
+def word_audio_natural(ph, speed=0.9, end_db=-55, end_pad=None, fout=None):
+    """_word_audio_natural, with the ending kept whole for a final t, k or p (its release and breath were cut: interest,
+    test, help), and for -st, where Kokoro often swallows the t, said with a full stop and any "uh" after the t cut off
+    (honest, interest; owner's ear test 2026-12-04)"""
+    import re
+    stop = bool(re.search(r'[tkp]$', ph)) and not ph.endswith('tʃ')
+    if end_pad is None: end_pad = 15 if stop else 6
+    if fout is None: fout = 0.015 if stop else 0.04
+    if not ph.endswith('st'):
+        return _word_audio_natural(ph, speed, end_db, end_pad, fout)
+    x = None
+    for cand in (ph, ph + '.'):
+        x = _word_audio_natural(cand, speed, end_db, end_pad, fout)
+        p, _ = classes(x)
+        m = re.search(r'S{3,}(\.{1,8})([+S]{1,4})(#*)', p.rstrip('.'))
+        if not m: continue
+        if not m.group(3): return x
+        e = m.end(2) + 2; y = x[:e * H].copy(); k = int(24000 * 0.015); y[-k:] *= np.linspace(1, 0, k)
+        return y
+    return x
