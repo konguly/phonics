@@ -287,6 +287,7 @@ function syllableStarts(chunks) {
     const toNext = i => (/^(ti|si|ci|ssi|sci|ssu|ture|tu|su)$/.test(entry.segs[chunks[i].k].text) || /^(zh|sh)$/.test(entry.segs[chunks[i].k].clips?.[0] || ''));   // -tion, -sion, -ture start a syllable, as does any lone /zh/ or /sh/ (trea·sure, o·cean)
     if (!cons.length) first = b;
     else if (toNext(cons[cons.length - 1]) && cons.length === 1) first = cons[0];
+    else if (cons.length === 1 && /^x/.test(entry.segs[chunks[cons[0]].k].text)) first = b;   // x (/ks/) never starts a syllable inside a word: gal-ax-y, tax-i, ex-it
     else if (cons.length === 1) {
       first = short && stressed(n) ? b : cons[0];   // el-e-phant, tel-e-vi-sion: only a stressed short vowel keeps it                     // lem-on, butt-er, but ro-bot, ta-ble
       if (short && stressed(n)) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') { first = i + 1; }
