@@ -126,6 +126,7 @@ def the_schwa(pat, d):
     v = runs(pat, '#', 5)
     return v[0] if v else None
 
+KEEP_VOWEL_ONSET = False  # vowel + stop starts (attain): don't jump past the stop closure
 AT_PREFIX = False   # "at <syllable>" for vowel starts; kept for single re-records
 
 def at_start(ph, speed):
@@ -210,6 +211,13 @@ def _word_audio_natural(ph, speed=0.9, end_db=-55, end_pad=6, fout=0.04):
         low = [i for i in range(len(win) - 3) if win[i] < -45 and all(x > -30 for x in win[i + 1:i + 4]) or
                (win[i] < -45 and i + 1 < len(win) and win[i + 1] > -45 and all(x > -30 for x in win[i + 2:i + 5]))]
         win = win[:8]
+        if ph.lstrip('ˈˌ')[:1] in 'ɑɒæeɛəɜɪiʊuʌoɔɐa' and 'toks' in dir():
+            # vowel start: never jump past the word's first vowel (attain, attack lost their a; 2026-12-04)
+            kv = next(k for k in range(4, len(toks)) if toks[k] in 'ɑɒæeɛəɜɪiʊuʌoɔɐa')
+            lim = token_end(d, kv) - 3 - start
+            low = [i for i in low if i + 1 <= lim]
+            if KEEP_VOWEL_ONSET: low = []; win = win[:0]
+            else: win = win[:max(0, min(len(win), lim))]
         if low: start += low[-1] + 1
         elif len(win) > 2:
             k = int(np.argmin(win))
