@@ -2,6 +2,7 @@
 import { align } from '../js/align.js';
 const V_CLIPS = new Set(['a','e','i','o','u','uh','ai','ee','igh','oa','oo_s','oo_l','ar','or','ur','ow','oi','eer','air','yoo','yoor','oor','ul','chu']);
 const SHORT = new Set(['a','e','i','o','u']);
+const KEEP1_OLD = new Set(['baboon','mankind','hippopotamus','edinburgh','courageous','ecology','curriculum','calligraphy','collage','guerrilla','pineapple','opportunity','opportunities','morality']);
 const ONSETS = new Set(['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sc','sk','sl','sm','sn','sp','st','sw','tr','tw','thr','str','spl','spr','scr','squ','shr','sq','sch','chr','phr','wh','qu','kn','gn','wr']);
 // stress of each vowel nucleus, in order, from the phoneme string (ˈ or ˌ just before the vowel)
 function vowelStress(ipa) {
@@ -42,7 +43,7 @@ export function syllables(word, ipa) {
     if (!cons.length) first = b;
     else if (toNext(cons[cons.length - 1]) && cons.length === 1) first = cons[0];
     else if (cons.length === 1 && /^x/.test(segs[chunks[cons[0]].k].text)) first = b;   // x (/ks/) stays with the vowel before it: gal-ax-y
-    else if (cons.length === 1) { first = short && stressed(n) ? b : cons[0]; if (short && stressed(n)) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') first = i + 1; }   // el-e-phant: only a stressed short vowel keeps it
+    else if (cons.length === 1) { const keep1 = short && (OLD_RULE || stressed(n) || (!KEEP1_OLD.has(word) && !/^[ɪəɐi]/.test(sa.units?.[0] || ''))); first = keep1 ? b : cons[0]; if (keep1) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') first = i + 1; }   // el-e-phant: only a stressed short vowel keeps it
     else { const keep = short && (OLD_RULE || stressed(n) || !/^[ɪəɐi]/.test(sa.units?.[0] || '')); let j = 1; for (let t = 2; t <= cons.length - (keep ? 1 : 0); t++) { const letters = cons.slice(-t).map(i => segs[chunks[i].k].text).join(''); if (ONSETS.has(letters) && (OLD_RULE || !/^(gn|kn|wr)$/.test(letters)) && (keep || t < cons.length || letters[0] !== 's') && (OLD_RULE || !(letters.endsWith('l') && b === chunks.length - 1 && segs[chunks[b].k].text === 'y' && segs[chunks[b].k].clips[0] !== 'igh'))) j = t; } first = cons[cons.length - j]; }   // an unstressed short vowel lets the whole onset go: re-treat, be-tray (but mis-take, dis-tri-bute)
     starts.push(chunks[first].start);
   }

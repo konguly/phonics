@@ -258,6 +258,8 @@ async function lookup(raw) {
 // ---- syllables (optional display): boundaries are placed only between graphemes, never inside one ----
 const V_CLIPS = new Set(['a','e','i','o','u','uh','ai','ee','igh','oa','oo_s','oo_l','ar','or','ur','ow','oi','eer','air','yoo','yoor','oor','ul','chu']);
 const SHORT = new Set(['a','e','i','o','u']);
+// words where the full-short-vowel rule (when-ev-er) splits worse than the old one (ba-boon, mo-ral-i-ty)
+const KEEP1_OLD = new Set(['baboon','mankind','hippopotamus','edinburgh','courageous','ecology','curriculum','calligraphy','collage','guerrilla','pineapple','opportunity','opportunities','morality']);
 const ONSETS = new Set(['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sc','sk','sl','sm','sn','sp','st','sw','tr','tw','thr','str','spl','spr','scr','squ','shr','sq','sch','chr','phr','wh','qu','tw','kn','gn','wr']);
 // stress of each vowel nucleus, in order, from the phoneme string (ˈ or ˌ just before the vowel)
 function vowelStress(ipa) {
@@ -289,8 +291,9 @@ function syllableStarts(chunks) {
     else if (toNext(cons[cons.length - 1]) && cons.length === 1) first = cons[0];
     else if (cons.length === 1 && /^x/.test(entry.segs[chunks[cons[0]].k].text)) first = b;   // x (/ks/) never starts a syllable inside a word: gal-ax-y, tax-i, ex-it
     else if (cons.length === 1) {
-      first = short && stressed(n) ? b : cons[0];   // el-e-phant, tel-e-vi-sion: only a stressed short vowel keeps it                     // lem-on, butt-er, but ro-bot, ta-ble
-      if (short && stressed(n)) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') { first = i + 1; }
+      const keep1 = short && (stressed(n) || (!KEEP1_OLD.has(entry.word) && !/^[ɪəɐi]/.test(unitsAt(sa.start)[0] || '')));   // a full short vowel keeps it too: when-ev-er
+      first = keep1 ? b : cons[0];   // el-e-phant, tel-e-vi-sion: only a stressed short vowel keeps it                     // lem-on, butt-er, but ro-bot, ta-ble
+      if (keep1) for (let i = cons[0] + 1; i < b; i++) if (ks[i] === 'S') { first = i + 1; }
     } else {
       // after a stressed or full short vowel, one consonant stays: mis-take, fan-tas-tic, mag-net-ic;
       // an unstressed reduced one (ɪ ə) lets the whole onset go: re-treat, de-cline, di-plo-ma (but dis-tri-bute, pub-lic-ly)
