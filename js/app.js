@@ -267,7 +267,7 @@ function vowelStress(ipa) {
   let i = 0;
   while (i < ipa.length) {
     if (V.includes(ipa[i])) {
-      let j = i; while (j < ipa.length && (V.includes(ipa[j]) || ipa[j] === 'ː')) j++;
+      let j = i + 1; while (j < ipa.length && (V.includes(ipa[j]) || ipa[j] === 'ː') && ipa[j - 1] !== 'ː') j++;   // a long vowel ends its nucleus: uː·ə (ri-tu-al)
       out.push(i > 0 && 'ˈˌ'.includes(ipa[i - 1])); i = j;
     } else i++;
   }
