@@ -277,6 +277,8 @@ function syllableStarts(chunks) {
   const vs = ks.map((k, i) => k === 'V' ? i : -1).filter(i => i >= 0);
   const st = entry.phonemes ? vowelStress(entry.phonemes) : [];
   const stressed = n => st.length === vs.length ? st[n] : true;   // unknown: treat as stressed (old rule)
+  let al = null; try { al = entry.phonemes ? align(entry.word, entry.phonemes) : null; } catch {}
+  const unitsAt = start => al?.segments.find(g => g.start === start)?.units || [];   // the aligner's IPA for a segment
   for (let n = 0; n + 1 < vs.length; n++) {
     const a = vs[n], b = vs[n + 1];
     const cons = []; for (let i = a + 1; i < b; i++) if (ks[i] === 'C') cons.push(i);
@@ -291,7 +293,7 @@ function syllableStarts(chunks) {
     } else {
       // after a stressed or full short vowel, one consonant stays: mis-take, fan-tas-tic, mag-net-ic;
       // an unstressed reduced one (ɪ ə) lets the whole onset go: re-treat, de-cline, di-plo-ma (but dis-tri-bute, pub-lic-ly)
-      const keep = short && (stressed(n) || !/^[ɪəɐi]/.test(sa.units?.[0] || ''));
+      const keep = short && (stressed(n) || !/^[ɪəɐi]/.test(unitsAt(sa.start)[0] || ''));
       let j = 1;
       for (let t = 2; t <= cons.length - (keep ? 1 : 0); t++) {
         const letters = cons.slice(-t).map(i => entry.segs[chunks[i].k].text).join('');
