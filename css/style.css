@@ -106,7 +106,7 @@ h2.sec { font-size: 1.05rem; margin: 26px 0 10px; }
 
 /* phoneme chart: Floppy's Phonics stage colours */
 .st-purple { --st: #8e44ad; } .st-green { --st: #2e9a4f; } .st-blue { --st: #2f6fd0; }
-.st-red { --st: #d0392f; } .st-yellow { --st: #e3a500; } .st-grey { --st: #8a929c; }
+.st-red { --st: #d0392f; } .st-yellow { --st: #e3a500; } .st-grey { --st: #8a929c; } .st-orange { --st: #ec6a10; }
 h2.sec[class*="st-"] { color: var(--st); border-left: 6px solid var(--st); padding-left: 10px; }
 .grid[class*="st-"] .snd { border-top: 6px solid var(--st); }
 .grid[class*="st-"] .snd b { color: var(--st); }
