@@ -45,16 +45,16 @@ document.addEventListener('visibilitychange', () => {
 });
 try { const k = 'reloadY:' + location.pathname, y = sessionStorage.getItem(k); if (y) { sessionStorage.removeItem(k); requestAnimationFrame(() => scrollTo(0, +y)); } } catch {}
 let spokeSince = false;   // iPhone: after its speech voice has spoken, Web Audio can stay silent until a new context is made
-function unlock() { unmuteIOS(); if (ctx && (ctx.state === 'interrupted' || ctx.state === 'closed' || (IS_IOS && spokeSince))) resetAudio(); spokeSince = false; if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
+// speech = this tap may speak a key word: only then wake the speech voice (on iPhone it turns page sound down for a moment)
+function unlock(speech = true) { unmuteIOS(); if (ctx && (ctx.state === 'interrupted' || ctx.state === 'closed' || (IS_IOS && spokeSince))) resetAudio(); spokeSince = false; if (speech && !spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
 const cache = new Map();
 const decode = b => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('decode timeout')), 3000); AC().decodeAudioData(b, x => { clearTimeout(t); res(x); }, e => { clearTimeout(t); rej(e); }); });
 // the file bytes are kept apart from the decoded sound, so a reset audio context (screen lock) only re-decodes
-const raw = new Map(), URLOF = new WeakMap();
+const raw = new Map();
 const bytes = u => { if (!raw.has(u)) { const p = fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }); raw.set(u, p); p.catch(() => raw.delete(u)); } return raw.get(u); };
 const load = u => {
   if (!cache.has(u)) cache.set(u, bytes(u)
-    .then(b => decode(b.slice(0)).catch(() => { resetAudio(); AC().resume(); return decode(b.slice(0)); }))
-    .then(x => { URLOF.set(x, u); return x; }));   // a stuck context: start over once
+    .then(b => decode(b.slice(0)).catch(() => { resetAudio(); AC().resume(); return decode(b.slice(0)); })));   // a stuck context: start over once
   const p = cache.get(u); p.catch(() => cache.delete(u)); return p;
 };
 const phonUrl = part => part.startsWith('syl:') ? `audio/syl/${part.slice(4)}.mp3?v=${AUDIO_V}` : `audio/phonemes/${part}.mp3?v=${PHON_V}`;
@@ -77,8 +77,9 @@ function lead(b) {
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let lastSpeech = 0, booster = null;
 function outNode(c) { return c.destination; }
-const play = b => (AC().state === 'running' ? Promise.resolve() : AC().resume().catch(() => {})).then(() => { if (ctx && ctx.state !== 'running') { resetAudio(); return reload(b); } return b; }).then(b => play0(b));
-const reload = b => { const u = URLOF.get(b); return u ? load(u) : b; };
+// a new context (first tap on a page) starts suspended on iPhone: wait for it to run (at most 0.4 s), then play
+const ready = () => { const c = AC(); return c.state === 'running' ? Promise.resolve() : Promise.race([c.resume(), new Promise(r => setTimeout(r, 400))]).catch(() => {}); };
+const play = b => ready().then(() => play0(b));
 const play0 = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; const o = lead(b); s.start(0, o); setTimeout(f, (b.duration - o) * 1000 + 400); });
 // key words: the same British female voice of this device that the word page uses (Settings there)
 const FEMALE_GB = ['Serena','Kate','Stephanie','Martha','Sonia','Libby','Maisie','Abbi','Bella','Hollie','Olivia','Mia','Hazel','Susan','Google UK English Female','Fiona'];
@@ -132,7 +133,7 @@ async function sayPhoneme(id, my) {
   return my === run;
 }
 prefetch(C.flatMap(col => col.flatMap(([, id, , items]) => [id, ...items.map(it => it[3]).filter(Boolean)])));
-function start(el) { unlock(); stopAll(); litEl = el; el.classList.add('lit'); return run; }
+function start(el, speech = true) { unlock(speech); stopAll(); litEl = el; el.classList.add('lit'); return run; }
 function done(el, my) { if (my === run) { el.classList.remove('lit'); litEl = null; } }
 for (const col of C) {
   const c = document.createElement('div'); c.className = 'ac-col'; root.append(c);
@@ -140,7 +141,7 @@ for (const col of C) {
     const row = document.createElement('div'); row.className = 'ac-row';
     const s = document.createElement('button'); s.className = 'ac-sound';
     s.innerHTML = (note ? `<small>${note}</small>` : '') + sound;
-    s.onclick = async () => { const my = start(s); try { await sayPhoneme(id, my); } catch {} done(s, my); };
+    s.onclick = async () => { const my = start(s, false); try { await sayPhoneme(id, my); } catch {} done(s, my); };
     const g = document.createElement('div'); g.className = 'ac-gr';
     for (const [gr, lv, kw, own] of items) {          // own: this spelling's own sound (war = the "war" of war-drobe)
       const b = document.createElement('button'); b.className = 'ac-box lv-' + lv.replace('*', '') + (lv === 'X' || lv.endsWith('*') ? ' ext' : '');
