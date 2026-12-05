@@ -147,7 +147,7 @@ h2.sec[class*="st-"] { color: var(--st); border-left: 6px solid var(--st); paddi
 .color-lv .chunk[class*="lv-"] .bar { background: var(--lv); }
 .color-lv svg.arcs path[class*="lv-"]:not(.lit) { stroke: var(--lv); }
 .color-lv .chunk.lit .bar { background: var(--glow); }
-.lv-X { --lv: #8a929c; }
+.lv-X { --lv: #ec6a10; }   /* orange: spellings this site added (not in the original chart) */
 .ac-box.ext { border-top-style: solid; }
 
 #stage > .word { margin: 0 auto; }   /* centred, but if a word is still too wide it scrolls from its first letter, never cut on the left */
