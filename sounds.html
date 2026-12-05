@@ -50,15 +50,17 @@ document.addEventListener('visibilitychange', () => {
   else if (hiddenAt && Date.now() - hiddenAt > 20000) { try { sessionStorage.setItem('reloadY:' + location.pathname, String(scrollY)); } catch {} location.reload(); }
 });
 try { const k = 'reloadY:' + location.pathname, y = sessionStorage.getItem(k); if (y) { sessionStorage.removeItem(k); requestAnimationFrame(() => scrollTo(0, +y)); } } catch {}
-function unlock() { unmuteIOS(); if (ctx && ctx.state === 'interrupted') resetAudio(); if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
+let spokeSince = false;   // iPhone: after its speech voice has spoken, Web Audio can stay silent until a new context is made
+function unlock() { unmuteIOS(); if (ctx && (ctx.state === 'interrupted' || ctx.state === 'closed' || (IS_IOS && spokeSince))) resetAudio(); spokeSince = false; if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
 const cache = new Map();
 const decode = b => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('decode timeout')), 3000); AC().decodeAudioData(b, x => { clearTimeout(t); res(x); }, e => { clearTimeout(t); rej(e); }); });
 // the file bytes are kept apart from the decoded sound, so a reset audio context (screen lock) only re-decodes
-const raw = new Map();
+const raw = new Map(), URLOF = new WeakMap();
 const bytes = u => { if (!raw.has(u)) { const p = fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }); raw.set(u, p); p.catch(() => raw.delete(u)); } return raw.get(u); };
 const load = u => {
   if (!cache.has(u)) cache.set(u, bytes(u)
-    .then(b => decode(b.slice(0)).catch(() => { resetAudio(); AC().resume(); return decode(b.slice(0)); })));   // a stuck context: start over once
+    .then(b => decode(b.slice(0)).catch(() => { resetAudio(); AC().resume(); return decode(b.slice(0)); }))
+    .then(x => { URLOF.set(x, u); return x; }));   // a stuck context: start over once
   const p = cache.get(u); p.catch(() => cache.delete(u)); return p;
 };
 const phonUrl = part => part.startsWith('syl:') ? `audio/syl/${part.slice(4)}.mp3?v=${AUDIO_V}` : `audio/phonemes/${part}.mp3?v=${PHON_V}`;
@@ -81,7 +83,9 @@ function lead(b) {
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let lastSpeech = 0, booster = null;
 function outNode(c) { return c.destination; }
-const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; const o = lead(b); s.start(0, o); setTimeout(f, (b.duration - o) * 1000 + 400); });
+const play = b => (AC().state === 'running' ? Promise.resolve() : AC().resume().catch(() => {})).then(() => { if (ctx && ctx.state !== 'running') { resetAudio(); return reload(b); } return b; }).then(b => play0(b));
+const reload = b => { const u = URLOF.get(b); return u ? load(u) : b; };
+const play0 = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; const o = lead(b); s.start(0, o); setTimeout(f, (b.duration - o) * 1000 + 400); });
 // key words: the same British female voice of this device that the word page uses (Settings there)
 const FEMALE_GB = ['Serena','Kate','Stephanie','Martha','Sonia','Libby','Maisie','Abbi','Bella','Hollie','Olivia','Mia','Hazel','Susan','Google UK English Female','Fiona'];
 const ROBOT_F = ['Shelley','Sandy','Flo','Grandma'];
@@ -111,7 +115,7 @@ async function say(text) {
     const v = voice(); if (!v) return res();   // no female voice: stay silent rather than use a male one
     u.voice = v; u.lang = v.lang;
     let d = false; const f = () => { lastSpeech = Date.now(); if (!d) { d = true; res(); } }; u.onend = f; u.onerror = f;
-    lastSpeech = Date.now(); speechSynthesis.speak(u); setTimeout(f, 4000);
+    lastSpeech = Date.now(); spokeSince = true; speechSynthesis.speak(u); setTimeout(f, 4000);
   });
 }
 let spoke = false;
