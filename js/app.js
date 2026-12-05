@@ -3,7 +3,7 @@ import { BY_CLIP, BY_LABEL } from './levels.js?v=7';
 import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
 // config.js with the app version in its URL: a cached copy can never hold back new recordings
-const { AUDIO_V } = await import('./config.js?v=' + (window.APPV || (() => { try { return localStorage.getItem('appv'); } catch { return null; } })() || '0'));
+const { AUDIO_V, PHON_V = AUDIO_V } = await import('./config.js?v=' + (window.APPV || (() => { try { return localStorage.getItem('appv'); } catch { return null; } })() || '0'));
 
 const $ = s => document.querySelector(s);
 const AV = window.APPV || (() => { try { return localStorage.getItem('appv'); } catch { return null; } })() || '0';   // = version.txt (set by index.html)
@@ -62,7 +62,7 @@ async function loadBuffer(url) {
   p.catch(() => bufCache.delete(url));
   return p;
 }
-const phonemeBuffer = id => loadBuffer(`audio/phonemes/${id}.mp3?v=${AUDIO_V}`);
+const phonemeBuffer = id => loadBuffer(`audio/phonemes/${id}.mp3?v=${PHON_V}`);
 let current = null; // currently playing source
 // iPhone turns other sound down for a few seconds whenever its speech voice has been used;
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

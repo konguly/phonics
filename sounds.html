@@ -34,7 +34,7 @@ import { unmuteIOS } from './js/unmute.js?v=3';
 const APPV = await fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : Promise.reject())
   .then(v => { v = v.trim(); try { localStorage.setItem('appv', v); } catch {} return v; })
   .catch(() => { try { return localStorage.getItem('appv') || '0'; } catch { return '0'; } });
-const { AUDIO_V } = await import('./js/config.js?v=' + APPV);
+const { AUDIO_V, PHON_V = AUDIO_V } = await import('./js/config.js?v=' + APPV);
 
 // iPhone: after the screen has been locked the old AudioContext can stay "interrupted" and play nothing.
 // Drop it when the page comes back (or when a tap finds it stuck); the next tap makes a fresh one.
@@ -53,16 +53,35 @@ try { const k = 'reloadY:' + location.pathname, y = sessionStorage.getItem(k); i
 function unlock() { unmuteIOS(); if (ctx && ctx.state === 'interrupted') resetAudio(); if (!spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
 const cache = new Map();
 const decode = b => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('decode timeout')), 3000); AC().decodeAudioData(b, x => { clearTimeout(t); res(x); }, e => { clearTimeout(t); rej(e); }); });
+// the file bytes are kept apart from the decoded sound, so a reset audio context (screen lock) only re-decodes
+const raw = new Map();
+const bytes = u => { if (!raw.has(u)) { const p = fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }); raw.set(u, p); p.catch(() => raw.delete(u)); } return raw.get(u); };
 const load = u => {
-  if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
-    .then(b => decode(b.slice(0)).catch(() => { resetAudio(); AC().resume(); return decode(b); })));   // a stuck context: start over once
+  if (!cache.has(u)) cache.set(u, bytes(u)
+    .then(b => decode(b.slice(0)).catch(() => { resetAudio(); AC().resume(); return decode(b.slice(0)); })));   // a stuck context: start over once
   const p = cache.get(u); p.catch(() => cache.delete(u)); return p;
 };
+const phonUrl = part => part.startsWith('syl:') ? `audio/syl/${part.slice(4)}.mp3?v=${AUDIO_V}` : `audio/phonemes/${part}.mp3?v=${PHON_V}`;
+const wordUrl = kw => `audio/words/${kw.replace(/-/g, '')}.mp3?v=${AUDIO_V}`;
+// fetch every sound of this page in the background once it has loaded, so the first tap plays at once
+function prefetch(ids) {
+  const urls = [...new Set(ids.flatMap(id => id.split('+')).map(phonUrl))];
+  let i = 0; const next = () => { const u = urls[i++]; if (u) bytes(u).catch(() => {}).finally(next); };
+  const go = () => { for (let k = 0; k < 4; k++) next(); };
+  'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 1500 }) : setTimeout(go, 300);
+}
+// skip the silence at the start of a recording (mp3 padding and the trim margin, ~40 ms)
+const LEAD = new WeakMap();
+function lead(b) {
+  if (LEAD.has(b)) return LEAD.get(b);
+  const x = b.getChannelData(0); let i = 0; while (i < x.length && Math.abs(x[i]) < 0.006) i++;
+  const o = Math.max(0, i / b.sampleRate - 0.004); LEAD.set(b, o); return o;
+}
 // iPhone turns page sound down for a few seconds after its speech voice is used: boost the phoneme then
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let lastSpeech = 0, booster = null;
 function outNode(c) { return c.destination; }
-const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; s.start(); setTimeout(f, b.duration * 1000 + 400); });
+const play = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; const o = lead(b); s.start(0, o); setTimeout(f, (b.duration - o) * 1000 + 400); });
 // key words: the same British female voice of this device that the word page uses (Settings there)
 const FEMALE_GB = ['Serena','Kate','Stephanie','Martha','Sonia','Libby','Maisie','Abbi','Bella','Hollie','Olivia','Mia','Hazel','Susan','Google UK English Female','Fiona'];
 const ROBOT_F = ['Shelley','Sandy','Flo','Grandma'];
@@ -109,6 +128,7 @@ function markKw(kw, gr) {
   const i = kw.indexOf(gr);
   return i < 0 ? kw : kw.slice(0, i) + `<em>${gr}</em>` + kw.slice(i + gr.length);
 }
+prefetch(G.flatMap(([, , items]) => items.map(it => it[1])));
 for (const [title, colour, items] of G) {
   const h = document.createElement('h2'); h.className = 'sec st-' + colour; h.textContent = title; root.append(h);
   const g = document.createElement('div'); g.className = 'grid st-' + colour; root.append(g);
@@ -119,15 +139,16 @@ for (const [title, colour, items] of G) {
     d.onclick = async () => {
       unlock(); stopAll();
       const my = run; litEl = d; d.classList.add('lit');
+      if (kokoroMode() || !voice()) bytes(wordUrl(kw)).catch(() => {});   // the key word loads while the phoneme plays
       try {
         for (const part of id.split('+')) {             // syl:<id> = a recorded syllable (war from war-drobe)
-          const pb = await load(part.startsWith('syl:') ? `audio/syl/${part.slice(4)}.mp3?v=${AUDIO_V}` : `audio/phonemes/${part}.mp3?v=${AUDIO_V}`);
+          const pb = await load(phonUrl(part));
           if (my !== run) return; await play(pb);
         }
         if (my !== run) return; await new Promise(r => setTimeout(r, 450));
         if (my !== run) return;
         // the recorded British female voice; also whenever the device has no female voice (never a male one)
-        if (kokoroMode() || !voice()) await play(await load(`audio/words/${kw.replace(/-/g, '')}.mp3?v=${AUDIO_V}`));   // yo-yo: yoyo.mp3
+        if (kokoroMode() || !voice()) await play(await load(wordUrl(kw)));   // yo-yo: yoyo.mp3
         else await say(kw);
       } catch {}
       if (my === run) { d.classList.remove('lit'); litEl = null; }
