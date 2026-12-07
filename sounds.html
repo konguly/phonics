@@ -31,6 +31,8 @@ try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } ca
 let ctx, current = null, run = 0, litEl = null;
 const AC = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
 import { unmuteIOS } from './js/unmute.js?v=3';
+// no top-level await: older iPhones (iOS 14) cannot run it at all
+(async () => {
 // the app version (never cached) picks a fresh config.js, so new recordings play at once
 const APPV = await fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : Promise.reject())
   .then(v => { v = v.trim(); try { localStorage.setItem('appv', v); } catch {} return v; })
@@ -162,6 +164,9 @@ for (const [title, colour, items] of G) {
     g.append(d);
   }
 }
+
+window.APP_READY = true;
+})();
 </script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>

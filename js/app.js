@@ -3,7 +3,7 @@ import { BY_CLIP, BY_LABEL } from './levels.js?v=7';
 import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
 // config.js with the app version in its URL: a cached copy can never hold back new recordings
-const { AUDIO_V, PHON_V = AUDIO_V } = await import('./config.js?v=' + (window.APPV || (() => { try { return localStorage.getItem('appv'); } catch { return null; } })() || '0'));
+const { AUDIO_V = '0', PHON_V = AUDIO_V } = window.CFG || {};   // loaded by index.html before this module (no top-level await)
 
 const $ = s => document.querySelector(s);
 const AV = window.APPV || (() => { try { return localStorage.getItem('appv'); } catch { return null; } })() || '0';   // = version.txt (set by index.html)
@@ -750,3 +750,4 @@ const hashWord = () => { try { return decodeURIComponent(location.hash.slice(1))
 window.addEventListener('hashchange', () => { const h = hashWord(); if (h && h !== entry?.word) { $('#q').value = h; lookup(h); } });
 const initial = hashWord();
 if (initial) { $('#q').value = initial; lookup(initial); }
+window.APP_READY = true;
