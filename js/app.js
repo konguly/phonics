@@ -745,6 +745,9 @@ function endPoint() {
 }
 wordBox.addEventListener('pointerup', endPoint);
 wordBox.addEventListener('pointercancel', endPoint);
+// iOS 14: pointer events do not count as a tap for starting sound, touchend does; after a swipe the word
+// would otherwise wait on a paused audio context and stay silent
+wordBox.addEventListener('touchend', () => unlockAudio(), { passive: true });
 
 const hashWord = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
 window.addEventListener('hashchange', () => { const h = hashWord(); if (h && h !== entry?.word) { $('#q').value = h; lookup(h); } });
