@@ -1,6 +1,6 @@
 import { align } from './align.js?v=24';
 import { BY_CLIP, BY_LABEL } from './levels.js?v=7';
-import { unmuteIOS, unmuteReady } from './unmute.js?v=4';
+import { unmuteIOS } from './unmute.js?v=3';
 import { kokoroPhonemes } from './kphon.js?v=4';
 // config.js with the app version in its URL: a cached copy can never hold back new recordings
 const { AUDIO_V = '0', PHON_V = AUDIO_V } = window.CFG || {};   // loaded by index.html before this module (no top-level await)
@@ -68,15 +68,7 @@ let current = null; // currently playing source
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let lastSpeech = 0, booster = null;
 function outNode(c) { return c.destination; }
-// wait (once, briefly) until the page's audio is really on: the silent <audio> playing and the context running
-async function audioReady() {
-  await unmuteReady();
-  const c = audioCtx();
-  if (c.state !== 'running') await Promise.race([c.resume().catch(() => {}), sleep(450)]);
-  if (ctx && ctx.state === 'interrupted') resetAudio();
-}
-async function playBuffer(buf) {
-  await audioReady();
+function playBuffer(buf) {
   return new Promise(res => {
     const c = audioCtx();
     if (c.state !== 'running') c.resume();
