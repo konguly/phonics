@@ -1,6 +1,6 @@
 import { align } from './align.js?v=24';
 import { BY_CLIP, BY_LABEL } from './levels.js?v=7';
-import { unmuteIOS } from './unmute.js?v=3';
+import { unmuteIOS, unmuteReady } from './unmute.js?v=5';
 import { kokoroPhonemes } from './kphon.js?v=4';
 // config.js with the app version in its URL: a cached copy can never hold back new recordings
 const { AUDIO_V = '0', PHON_V = AUDIO_V } = window.CFG || {};   // loaded by index.html before this module (no top-level await)
@@ -68,7 +68,15 @@ let current = null; // currently playing source
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let lastSpeech = 0, booster = null;
 function outNode(c) { return c.destination; }
-function playBuffer(buf) {
+// the first sound waits (once, at most ~0.5 s) until the page's audio is really on
+async function audioReady() {
+  await unmuteReady();
+  const c = audioCtx();
+  if (c.state !== 'running') await Promise.race([c.resume().catch(() => {}), new Promise(r => setTimeout(r, 450))]);
+  if (ctx && ctx.state === 'interrupted') resetAudio();
+}
+async function playBuffer(buf) {
+  await audioReady();
   return new Promise(res => {
     const c = audioCtx();
     if (c.state !== 'running') c.resume();
@@ -639,7 +647,10 @@ async function playWordOnly(keepLit) {
   stop(); const my = ++runId; playing = true;
   if (keepLit === true) lightAll(true);             // after a swipe: stay lit until the word has been said
   try {
-    const b = await getWordBuffer(); lightAll(true);
+    // after a swipe (not a tap for iPhone) the system voice is not allowed to start: use the recording if there is one
+    let b = await getWordBuffer();
+    if (b === SPEECH && keepLit === true && IS_IOS && entry.prerec) b = await loadBuffer(`audio/words/${entry.word}.mp3?v=${AUDIO_V}`);
+    lightAll(true);
     if (sylTestOn()) setStatus(b === SPEECH ? '整字：系統語音（沒有錄音檔）' : entry.prerec ? `整字錄音檔：words/${entry.word}.mp3` : '整字：瀏覽器即時合成（沒有錄音檔）');
     await playWord(b); await sleep(300);
   }
