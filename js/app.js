@@ -728,7 +728,18 @@ wordBox.addEventListener('pointerdown', e => {
   onPoint(e);
 });
 wordBox.addEventListener('pointermove', onPoint);
-function endPoint() {
+// iOS 14 lets sound (above all the system voice) start only inside touchend, not pointerup: a finger's
+// action is kept here and run from touchend (or a moment later if touchend does not come)
+let afterTouch = null;
+const runAfterTouch = () => { const f = afterTouch; afterTouch = null; if (f) { clearTimeout(f.t); unlockAudio(); f(); } };
+function endPoint(e) {
+  if (!drag) return;
+  if (e && e.pointerType === 'touch' && !afterTouch) {
+    const go = () => endPoint0(); afterTouch = go; go.t = setTimeout(runAfterTouch, 350); return;
+  }
+  endPoint0();
+}
+function endPoint0() {
   if (!drag) return;
   const d = drag; drag = null;
   clearTimeout(d.timer);
@@ -747,7 +758,8 @@ wordBox.addEventListener('pointerup', endPoint);
 wordBox.addEventListener('pointercancel', endPoint);
 // iOS 14: pointer events do not count as a tap for starting sound, touchend does; after a swipe the word
 // would otherwise wait on a paused audio context and stay silent
-wordBox.addEventListener('touchend', () => unlockAudio(), { passive: true });
+wordBox.addEventListener('touchend', () => { if (afterTouch) runAfterTouch(); else unlockAudio(); }, { passive: true });
+wordBox.addEventListener('touchcancel', () => runAfterTouch(), { passive: true });
 
 const hashWord = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
 window.addEventListener('hashchange', () => { const h = hashWord(); if (h && h !== entry?.word) { $('#q').value = h; lookup(h); } });
