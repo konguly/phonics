@@ -160,3 +160,5 @@ h2.sec[class*="st-"] { color: var(--st); border-left: 6px solid var(--st); paddi
 
 #stage > .word { margin: 0 auto; }   /* centred, but if a word is still too wide it scrolls from its first letter, never cut on the left */
 @media (prefers-color-scheme: dark) { .ac-box { background: var(--card); box-shadow: 0 2px 10px rgba(0,0,0,.35); } }
+/* no blue tap box from Android Chrome (and grey from iPhone): the page lights what is tapped itself */
+html { -webkit-tap-highlight-color: transparent; }
