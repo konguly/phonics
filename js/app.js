@@ -75,8 +75,17 @@ async function audioReady() {
   if (c.state !== 'running') await Promise.race([c.resume().catch(() => {}), new Promise(r => setTimeout(r, 450))]);
   if (ctx && ctx.state === 'interrupted') resetAudio();
 }
+// iPhone (iOS 15+) starts page sound only from a real tap, not from pressing and sliding: if the first thing done
+// is a slide, the sound stays off. Say so once, instead of leaving the word lit and silent.
+let hintShown = false;
+function slideHint() {
+  if (hintShown || !IS_IOS) return;
+  setTimeout(() => { if (!hintShown && ctx && ctx.state !== 'running') { hintShown = true; setStatus('iPhone 要先「點一下」才會出聲：請先點一個字母或按「發音」，之後就可以按著滑動。'); } }, 500);
+}
 async function playBuffer(buf) {
+  if (drag) slideHint();
   await audioReady();
+  if (hintShown === true && ctx && ctx.state === 'running') { hintShown = 'done'; setStatus(''); }   // sound is on now: the hint has done its job
   return new Promise(res => {
     const c = audioCtx();
     if (c.state !== 'running') c.resume();
@@ -752,6 +761,7 @@ function endPoint(e) {
 }
 function endPoint0() {
   if (!drag) return;
+  if (drag.fast || drag.seen.size > 1) slideHint();
   const d = drag; drag = null;
   clearTimeout(d.timer);
   const groups = entry.segs.filter(s => s.clips.length).length;
