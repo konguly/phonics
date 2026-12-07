@@ -24,7 +24,7 @@ import { C } from './js/acode.js?v=2';
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 let ctx, current = null, run = 0, litEl = null;
 const AC = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
-import { unmuteIOS } from './js/unmute.js?v=3';
+import { unmuteIOS, unmuteReady } from './js/unmute.js?v=4';
 // no top-level await: older iPhones (iOS 14) cannot run it at all
 (async () => {
 // the app version (never cached) picks a fresh config.js, so new recordings play at once
@@ -85,7 +85,7 @@ const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platf
 let lastSpeech = 0, booster = null;
 function outNode(c) { return c.destination; }
 // a new context (first tap on a page) starts suspended on iPhone: wait for it to run (at most 0.4 s), then play
-const ready = () => { const c = AC(); return c.state === 'running' ? Promise.resolve() : Promise.race([c.resume(), new Promise(r => setTimeout(r, 400))]).catch(() => {}); };
+const ready = () => unmuteReady().then(() => { const c = AC(); return c.state === 'running' ? undefined : Promise.race([c.resume(), new Promise(r => setTimeout(r, 400))]).catch(() => {}); });
 const play = b => ready().then(() => play0(b));
 const play0 = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; const o = lead(b), t = startAt(c); s.start(t, o); setTimeout(f, (t - c.currentTime + b.duration - o) * 1000 + 400); });
 // key words: the same British female voice of this device that the word page uses (Settings there)
