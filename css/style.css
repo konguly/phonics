@@ -12,7 +12,11 @@
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; line-height: 1.6; }
 header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 18px 24px; max-width: 1280px; margin: 0 auto; }
 /* the tabs stay at the top while scrolling (js/stickynav.js shifts the header up past the title on narrow screens) */
-header { position: sticky; top: 0; z-index: 20; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); padding-bottom: 10px; }
+header { position: -webkit-sticky; position: sticky; top: 0; z-index: 20; background: var(--bg); padding-bottom: 10px; }
+/* the background reaches the full window width; a pseudo-element, not a huge box-shadow, which older iPhones
+   (no clip-path) spread over the whole page and hid every card */
+header::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; margin-left: -50vw; background: var(--bg); z-index: -1; }
+body { overflow-x: hidden; }
 h1 { font-size: 1.35rem; margin: 0; }
 h1 span { font-family: "Andika", sans-serif; font-weight: 400; color: var(--muted); font-size: .95rem; margin-left: 6px; }
 nav a { color: var(--ink); text-decoration: none; padding: 6px 12px; border-radius: 999px; margin-left: 4px; }

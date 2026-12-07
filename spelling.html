@@ -49,7 +49,11 @@ document.addEventListener('visibilitychange', () => {
 try { const k = 'reloadY:' + location.pathname, y = sessionStorage.getItem(k); if (y) { sessionStorage.removeItem(k); requestAnimationFrame(() => scrollTo(0, +y)); } } catch {}
 let spokeSince = false;   // iPhone: after its speech voice has spoken, Web Audio can stay silent until a new context is made
 // speech = this tap may speak a key word: only then wake the speech voice (on iPhone it turns page sound down for a moment)
-function unlock(speech = true) { unmuteIOS(); if (ctx && (ctx.state === 'interrupted' || ctx.state === 'closed' || (IS_IOS && spokeSince))) resetAudio(); spokeSince = false; if (speech && !spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
+// iPhone: the first sound of a tap starts a moment later, so its start is not swallowed while the
+// audio session switches over (the /a/ of a spelling's sound list was often missing on older iPhones)
+let tapFresh = false;
+const startAt = c => { const t = c.currentTime + (IS_IOS && tapFresh ? 0.15 : 0.02); tapFresh = false; return t; };
+function unlock(speech = true) { tapFresh = true; unmuteIOS(); if (ctx && (ctx.state === 'interrupted' || ctx.state === 'closed' || (IS_IOS && spokeSince))) resetAudio(); spokeSince = false; if (speech && !spoke && 'speechSynthesis' in window) { spoke = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); lastSpeech = Date.now(); } catch {} } const c = AC(); if (c.state !== 'running') c.resume(); const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }
 const cache = new Map();
 const decode = b => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('decode timeout')), 3000); AC().decodeAudioData(b, x => { clearTimeout(t); res(x); }, e => { clearTimeout(t); rej(e); }); });
 // the file bytes are kept apart from the decoded sound, so a reset audio context (screen lock) only re-decodes
@@ -83,7 +87,7 @@ function outNode(c) { return c.destination; }
 // a new context (first tap on a page) starts suspended on iPhone: wait for it to run (at most 0.4 s), then play
 const ready = () => { const c = AC(); return c.state === 'running' ? Promise.resolve() : Promise.race([c.resume(), new Promise(r => setTimeout(r, 400))]).catch(() => {}); };
 const play = b => ready().then(() => play0(b));
-const play0 = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; const o = lead(b); s.start(0, o); setTimeout(f, (b.duration - o) * 1000 + 400); });
+const play0 = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; const o = lead(b), t = startAt(c); s.start(t, o); setTimeout(f, (t - c.currentTime + b.duration - o) * 1000 + 400); });
 // key words: the same British female voice of this device that the word page uses (Settings there)
 const FEMALE_GB = ['Serena','Kate','Stephanie','Martha','Sonia','Libby','Maisie','Abbi','Bella','Hollie','Olivia','Mia','Hazel','Susan','Google UK English Female','Fiona'];
 const ROBOT_F = ['Shelley','Sandy','Flo','Grandma'];
@@ -141,7 +145,7 @@ function audible(b) {
   const r = [Math.max(0, i - 48) / b.sampleRate, (j - i + 96) / b.sampleRate]; span.set(b, r); return r;
 }
 const playTrim = b => ready().then(() => playTrim0(b));
-const playTrim0 = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); const [o, dur] = audible(b); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; s.start(0, o, dur); setTimeout(f, dur * 1000 + 400); });
+const playTrim0 = b => new Promise(r => { const c = AC(); const s = c.createBufferSource(); s.buffer = b; s.connect(outNode(c)); const [o, dur] = audible(b); let d = false; const f = () => { if (!d) { d = true; r(); } }; s.onended = f; current = s; const t = startAt(c); s.start(t, o, dur); setTimeout(f, (t - c.currentTime + dur) * 1000 + 400); });
 const GAP = 400;   // ms of silence between two sounds
 async function sayPhoneme(id, my) {
   for (const part of id.split('+')) { const pb = await load(phonUrl(part)); if (my !== run) return false; await playTrim(pb); }
