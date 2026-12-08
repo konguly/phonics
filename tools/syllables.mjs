@@ -16,6 +16,7 @@ function vowelStress(ipa) {
   }
   return out;
 }
+const SYL_FIX = { sculpture: 'sculp|ture', sculptures: 'sculp|tures', interview: 'in|ter|view', interviews: 'in|ter|views', interviewed: 'in|ter|viewed' };
 export let OLD_RULE = false; export function setOld(v) { OLD_RULE = v; }
 export function syllables(word, ipa) {
   const r = align(word, ipa); if (!r) return null;
@@ -33,7 +34,7 @@ export function syllables(word, ipa) {
   const vs = ks.map((k, i) => k === 'V' ? i : -1).filter(i => i >= 0);
   const st = ipa ? vowelStress(ipa) : [];
   const stressed = n => st.length === vs.length ? st[n] : true;   // unknown: treat as stressed (old rule)
-  const starts = [0];
+  let starts = [0];
   for (let n = 0; n + 1 < vs.length; n++) {
     const a = vs[n], b = vs[n + 1];
     const cons = []; for (let i = a + 1; i < b; i++) if (ks[i] === 'C') cons.push(i);
@@ -50,6 +51,7 @@ export function syllables(word, ipa) {
   }
   // syllable = letters [start, next start); its sound = units of the segments that begin inside it
   const out = [];
+  const fix = SYL_FIX[word]; if (fix) { starts = [0]; let p = 0; for (const part of fix.split('|').slice(0, -1)) { p += part.length; starts.push(p); } }
   for (let i = 0; i < starts.length; i++) {
     const a = starts[i], b = i + 1 < starts.length ? starts[i + 1] : word.length;
     const units = segs.filter(s => s.start >= a && s.start < b).flatMap(s => s.units);

@@ -290,7 +290,10 @@ function vowelStress(ipa) {
   }
   return out;
 }
+const SYL_FIX = { sculpture: 'sculp|ture', sculptures: 'sculp|tures', interview: 'in|ter|view', interviews: 'in|ter|views', interviewed: 'in|ter|viewed' };   // hand-set where the rules split badly
 function syllableStarts(chunks) {
+  const fix = SYL_FIX[entry.word];
+  if (fix) { const pos = []; let p = 0; for (const part of fix.split('|').slice(0, -1)) { p += part.length; pos.push(p); } return new Set(chunks.map((c, i) => i).filter(i => pos.includes(chunks[i].start))); }
   const kind = ch => { const s = entry.segs[ch.k]; if (!s || !s.clips.length || (ch.split && ch.start !== s.start)) return 'S'; return s.clips.some(c => V_CLIPS.has(c)) ? 'V' : 'C'; };
   const ks = chunks.map(kind), starts = new Set();
   const vs = ks.map((k, i) => k === 'V' ? i : -1).filter(i => i >= 0);
