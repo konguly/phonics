@@ -290,7 +290,7 @@ function vowelStress(ipa) {
   }
   return out;
 }
-const SYL_FIX = { sculpture: 'sculp|ture', sculptures: 'sculp|tures', interview: 'in|ter|view', interviews: 'in|ter|views', interviewed: 'in|ter|viewed' };   // hand-set where the rules split badly
+const SYL_FIX = { sculpture: 'sculp|ture', sculptures: 'sculp|tures', interview: 'in|ter|view', interviews: 'in|ter|views', interviewed: 'in|ter|viewed', lifelong: 'life|long', outward: 'out|ward', outwards: 'out|wards', penguin: 'pen|guin', penguins: 'pen|guins' };   // hand-set where the rules split badly
 function syllableStarts(chunks) {
   const fix = SYL_FIX[entry.word];
   if (fix) { const pos = []; let p = 0; for (const part of fix.split('|').slice(0, -1)) { p += part.length; pos.push(p); } return new Set(pos); }   // letter positions, like the rule below

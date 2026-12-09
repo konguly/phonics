@@ -16,7 +16,7 @@ function vowelStress(ipa) {
   }
   return out;
 }
-const SYL_FIX = { sculpture: 'sculp|ture', sculptures: 'sculp|tures', interview: 'in|ter|view', interviews: 'in|ter|views', interviewed: 'in|ter|viewed' };
+const SYL_FIX = { sculpture: 'sculp|ture', sculptures: 'sculp|tures', interview: 'in|ter|view', interviews: 'in|ter|views', interviewed: 'in|ter|viewed', lifelong: 'life|long', outward: 'out|ward', outwards: 'out|wards', penguin: 'pen|guin', penguins: 'pen|guins' };
 export let OLD_RULE = false; export function setOld(v) { OLD_RULE = v; }
 export function syllables(word, ipa) {
   const r = align(word, ipa); if (!r) return null;
