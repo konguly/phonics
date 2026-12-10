@@ -1,4 +1,4 @@
-import { align } from './align.js?v=24';
+import { align } from './align.js?v=25';
 import { BY_CLIP, BY_LABEL } from './levels.js?v=7';
 import { unmuteIOS, unmuteReady } from './unmute.js?v=5';
 import { kokoroPhonemes } from './kphon.js?v=4';
@@ -290,7 +290,8 @@ function vowelStress(ipa) {
   }
   return out;
 }
-const SYL_FIX = { sculpture: 'sculp|ture', sculptures: 'sculp|tures', interview: 'in|ter|view', interviews: 'in|ter|views', interviewed: 'in|ter|viewed', lifelong: 'life|long', outward: 'out|ward', outwards: 'out|wards', penguin: 'pen|guin', penguins: 'pen|guins', pipeline: 'pipe|line', pipelines: 'pipe|lines', restroom: 'rest|room', restrooms: 'rest|rooms', salesman: 'sales|man', salesmen: 'sales|men', teenage: 'teen|age', understood: 'un|der|stood', understand: 'un|der|stand', understanding: 'un|der|stand|ing', infrastructure: 'in|fra|struc|ture' };   // hand-set where the rules split badly
+const SYL_FIX = { sculpture: 'sculp|ture', sculptures: 'sculp|tures', interview: 'in|ter|view', interviews: 'in|ter|views', interviewed: 'in|ter|viewed', lifelong: 'life|long', outward: 'out|ward', outwards: 'out|wards', penguin: 'pen|guin', penguins: 'pen|guins', pipeline: 'pipe|line', pipelines: 'pipe|lines', restroom: 'rest|room', restrooms: 'rest|rooms', salesman: 'sales|man', salesmen: 'sales|men', teenage: 'teen|age', understood: 'un|der|stood', understand: 'un|der|stand', understanding: 'un|der|stand|ing', infrastructure: 'in|fra|struc|ture',
+  doorstep: 'door|step', granddaughter: 'grand|daugh|ter', hairstyle: 'hair|style', hereafter: 'here|af|ter', thereafter: 'there|af|ter', moreover: 'more|o|ver', nickname: 'nick|name', outrage: 'out|rage', outright: 'out|right', overall: 'o|ver|all', overeat: 'o|ver|eat', oversleep: 'o|ver|sleep', pineapple: 'pine|app|le', preview: 'pre|view', priceless: 'price|less', software: 'soft|ware', sportsman: 'sports|man', sportswoman: 'sports|wo|man', statesman: 'states|man', underestimate: 'un|der|es|ti|mate', wardrobe: 'ward|robe', weekend: 'week|end', without: 'with|out', understandable: 'un|der|stan|da|ble', skyscraper: 'sky|scra|per', skyscrapers: 'sky|scra|pers', microscope: 'mi|cro|scope', microscopes: 'mi|cro|scopes' };   // hand-set where the rules split badly
 function syllableStarts(chunks) {
   const fix = SYL_FIX[entry.word];
   if (fix) { const pos = []; let p = 0; for (const part of fix.split('|').slice(0, -1)) { p += part.length; pos.push(p); } return new Set(pos); }   // letter positions, like the rule below
