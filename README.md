@@ -18,7 +18,7 @@ a‑e、e‑e、i‑e、o‑e、u‑e 這類分開的字母組合（split digrap
 | 部分 | 來源 |
 |---|---|
 | 音素 | 本站作者親自錄製（`tools/import_my_recordings.py`：裁掉前後空白、統一音量）；/yoor/ 暫用 [minormending/learn-letters](https://github.com/minormending/learn-letters) 的錄音 |
-| 整字（約 9,100 個字） | 預錄的 Kokoro TTS 英國女聲 `bf_alice`（`tools/gen_words.py`）。電腦上也可改用裝置內建的英國腔女聲 |
+| 整字（約 10,700 個字） | 預錄的 Kokoro TTS 英國女聲 `bf_alice`（`tools/gen_words.py`）。電腦上也可改用裝置內建的英國腔女聲 |
 | 整字（其他約 21 萬個字） | 裝置內建的英國腔語音（只用女聲；Android 上使用其英國腔語音）。沒有可用語音時不發整字音，設定裡有下載說明 |
 | 音節 | 約 3,000 個音節，同樣用 `bf_alice` 單獨錄製（`tools/gen_syl.py`） |
 
@@ -30,7 +30,7 @@ iPhone／iPad 的 Safari 不提供自然的英國女聲給網頁，因此預設�
 - 已用 CMU 發音字典全字比對並修正 s/z、n/ng、ch 等常見錯誤（`tools/fullcmp.mjs`）。
 
 ## 字庫
-- `data/words.json`：約 9,100 個字（常用字、Floppy 書中單字、大考中心高中英文參考詞彙表 Level 1–6；清單見 `tools/wordlist.txt`），有預錄整字。
+- `data/words.json`：約 10,700 個字（常用字、Floppy 書中單字、大考中心高中英文參考詞彙表 Level 1–6、單字記憶卡 konguly/vocab-cards 的全部單字；清單見 `tools/wordlist.txt`），有預錄整字。
 - `data/w/<前兩個字母>.json`：另外約 21.5 萬個字的拆法（wordfreq 英文前 20 萬字 + CMU 字典）。
 - `data/syl.json`：音節發音 → `audio/syl/` 檔名。
 
