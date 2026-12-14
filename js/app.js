@@ -232,7 +232,8 @@ function withTimeout(p, ms) {
 
 let lookupSeq = 0;
 async function lookup(raw) {
-  const w = raw.toLowerCase().trim().replace(/[’']/g, '').replace(/[^a-z]/g, '');
+  const w = raw.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')   // fiancé -> fiance, café -> cafe
+    .replace(/[’']/g, '').replace(/[^a-z]/g, '');
   if (!w) return;
   const my = ++lookupSeq;                          // a newer lookup wins; an older, slower one is dropped
   stop();
